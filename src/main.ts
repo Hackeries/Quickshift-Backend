@@ -8,10 +8,12 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AppConfig } from './config/configuration';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
+import { assertProductionSafety } from './common/bootstrap/production-preflight';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   // Route pino as the app logger so framework logs are structured + correlated too.
@@ -19,6 +21,9 @@ async function bootstrap() {
 
   const config = app.get(ConfigService);
   const appCfg = config.getOrThrow<AppConfig>('app');
+
+  // --- Refuse to boot in an unsafe production configuration (fail-fast). ---
+  assertProductionSafety(config);
 
   // --- API prefix + URI versioning: everything under /api/v1, /v2 possible later. ---
   app.setGlobalPrefix(appCfg.apiPrefix);

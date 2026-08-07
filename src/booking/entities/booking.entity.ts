@@ -85,6 +85,10 @@ export class BookingEntity extends BaseEntity {
   @Column({ name: 'mining_permit_doc_key', type: 'varchar', length: 512, nullable: true })
   miningPermitDocKey!: string | null;
 
+  /** Denormalised payment state, driven by payment events (production payments layer). */
+  @Column({ name: 'payment_status', type: 'varchar', length: 16, default: 'unpaid' })
+  paymentStatus!: string;
+
   @Index('ix_bookings_status')
   @Column({ type: 'varchar', length: 16, default: BookingStatus.CREATED })
   status!: BookingStatus;

@@ -15,6 +15,7 @@ import { SettlementService } from './services/settlement.service';
 import { PayoutService } from './services/payout.service';
 import { SettlementListener } from './services/settlement.listener';
 import { CancellationFeeListener } from './services/cancellation-fee.listener';
+import { ReconciliationJob } from './services/reconciliation.job';
 import { DriverWalletController } from './controllers/driver-wallet.controller';
 import { SettlementAdminController } from './controllers/settlement.admin.controller';
 
@@ -40,7 +41,8 @@ import { SettlementAdminController } from './controllers/settlement.admin.contro
     PayoutService,
     SettlementListener,
     CancellationFeeListener,
+    ReconciliationJob,
   ],
-  exports: [SettlementService, WalletService],
+  exports: [SettlementService, WalletService, ReconciliationJob],
 })
 export class SettlementModule {}

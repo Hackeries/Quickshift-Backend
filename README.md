@@ -498,6 +498,44 @@ POST /admin/kyc/run-expiry-sweep.
   payout disbursement, Google Maps distance/geocoding, FCM/APNs push, and NIC/GSP e-way
   generation are all isolated seams to wire to their providers.
 
+## Production increment 2 — Server-side distance (pricing integrity)
+
+Trip distance is now resolved SERVER-SIDE and the client-declared distance is only a hint. The
+authoritative figure is either the Google Distance Matrix result (when `GOOGLE_MAPS_API_KEY` is
+set) or a road-factored great-circle (haversine) estimate computed from the actual pickup/drop
+coordinates — so a customer cannot understate distance to underpay. A Google outage falls back
+to the estimate (a maps failure never blocks a booking), and results are cached in Redis keyed
+by ~100m-rounded coordinates to control API cost. The geo maths live in a pure, unit-tested
+helper; the Google call is the single seam to wire.
+
+## Production increment 1 — Payments & hardening
+
+**Payments.** The backend now captures real money. A `payment_orders` record tracks payment per
+booking (amounts in paise); the gateway (Razorpay-shaped) is a seam — order creation, refunds,
+and payouts stub safely in test mode and are a single-file swap for the live SDK. Webhook
+SIGNATURE VERIFICATION is implemented for real (HMAC-SHA256 over the raw body, constant-time,
+fails closed in live mode without a secret) because it is the security boundary for
+money-moving callbacks. Capture is idempotent; a cancelled PAID booking is auto-refunded via a
+domain-event listener. Prepayment gating is configurable (`PAYMENTS_REQUIRE_PREPAYMENT`,
+default off — B2B logistics is frequently postpaid).
+
+Endpoints — customer: POST /bookings/:id/payment/order, GET /bookings/:id/payment. Webhook:
+POST /payments/webhook (public, HMAC-verified).
+
+**Production preflight.** The app refuses to boot in an unsafe production configuration
+(NODE_ENV=production): the dev identity stub must be off, JWT secrets must be strong non-
+placeholders, CORS must not be a wildcard, the bootstrap admin password must be rotated, and
+live payments must have a webhook secret. Fail-fast beats a silent insecure launch.
+
+**Nightly wallet reconciliation.** A cron asserts every wallet balance equals the sum of its
+ledger entries and logs an error (page-worthy) on any drift. Also runnable on demand at
+GET /admin/reconciliation. A financial ledger you don't reconcile is a bug waiting to be found
+by a customer.
+
+**Local-dev compose fix.** The `api` service is behind the `full` profile, so
+`docker compose up -d` starts only postgres + redis — run the API on the host. This removes the
+port-3000 clash between the container and `npm run start:dev`.
+
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1
 plumbing end-to-end (and in the e2e suite). They are **not** domain endpoints and will be

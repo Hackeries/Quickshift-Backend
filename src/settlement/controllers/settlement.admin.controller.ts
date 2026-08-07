@@ -12,6 +12,7 @@ import { RolesGuard } from '../../common/auth/roles.guard';
 import { WalletService } from '../services/wallet.service';
 import { SettlementService } from '../services/settlement.service';
 import { PayoutService } from '../services/payout.service';
+import { ReconciliationJob } from '../services/reconciliation.job';
 import { RequestPayoutDto } from '../dto/payout.dto';
 import { walletView, ledgerView, settlementView, payoutView } from '../settlement.view';
 
@@ -29,6 +30,7 @@ export class SettlementAdminController {
     private readonly wallet: WalletService,
     private readonly settlement: SettlementService,
     private readonly payout: PayoutService,
+    private readonly reconciliation: ReconciliationJob,
   ) {}
 
   @Get('settlements')
@@ -60,6 +62,13 @@ export class SettlementAdminController {
   @ApiOperation({ summary: "A driver's payouts." })
   async payouts(@Param('driverId') driverId: string) {
     return (await this.payout.list(driverId)).map(payoutView);
+  }
+
+  @Get('reconciliation')
+  @Roles(AdminRole.SUPER_ADMIN, AdminRole.FINANCE)
+  @ApiOperation({ summary: 'Run wallet reconciliation (balance == ledger sum) on demand.' })
+  reconcile() {
+    return this.reconciliation.reconcile();
   }
 
   @Post('drivers/:driverId/payout')

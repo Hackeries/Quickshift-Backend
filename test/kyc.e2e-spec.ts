@@ -19,24 +19,46 @@ describe('KYC verification & expiry (e2e)', () => {
   let adminToken: string;
   let driverToken: string;
   let driverId: string;
-  let docTypes: Array<{ code: string; isMandatory: boolean; requiresExpiry: boolean; suspendOnExpiry: boolean }>;
+  let docTypes: Array<{
+    code: string;
+    isMandatory: boolean;
+    requiresExpiry: boolean;
+    suspendOnExpiry: boolean;
+  }>;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
-    adminToken = (await request(http()).post('/api/v1/auth/admin/login').send({ email: adminEmail, password: adminPass })).body.accessToken;
-    driverToken = (await request(http()).post('/api/v1/auth/app/login').send({ identityToken: `dev:+9177${Date.now().toString().slice(-8)}`, role: 'driver' })).body.accessToken;
-    const profile = await request(http()).post('/api/v1/drivers/me').set('Authorization', `Bearer ${driverToken}`).send({ displayName: 'Ravi', vehicleTypeCode: 'truck_14ft' });
+    adminToken = (
+      await request(http())
+        .post('/api/v1/auth/admin/login')
+        .send({ email: adminEmail, password: adminPass })
+    ).body.accessToken;
+    driverToken = (
+      await request(http())
+        .post('/api/v1/auth/app/login')
+        .send({ identityToken: `dev:+9177${Date.now().toString().slice(-8)}`, role: 'driver' })
+    ).body.accessToken;
+    const profile = await request(http())
+      .post('/api/v1/drivers/me')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({ displayName: 'Ravi', vehicleTypeCode: 'truck_14ft' });
     driverId = profile.body.id;
 
     // Read the seeded mandatory doc types from the admin catalog.
-    docTypes = (await request(http()).get('/api/v1/admin/kyc-document-types').set('Authorization', `Bearer ${adminToken}`)).body;
+    docTypes = (
+      await request(http())
+        .get('/api/v1/admin/kyc-document-types')
+        .set('Authorization', `Bearer ${adminToken}`)
+    ).body;
   });
 
   afterAll(async () => {
@@ -44,7 +66,9 @@ describe('KYC verification & expiry (e2e)', () => {
   });
 
   it('a new driver is not verified', async () => {
-    const me = await request(http()).get('/api/v1/drivers/me').set('Authorization', `Bearer ${driverToken}`);
+    const me = await request(http())
+      .get('/api/v1/drivers/me')
+      .set('Authorization', `Bearer ${driverToken}`);
     expect(me.body.isVerified).toBe(false);
   });
 
@@ -59,19 +83,33 @@ describe('KYC verification & expiry (e2e)', () => {
       const submit = await request(http())
         .post('/api/v1/drivers/me/kyc/documents')
         .set('Authorization', `Bearer ${driverToken}`)
-        .send({ documentTypeCode: t.code, documentNumber: `DOC-${i}`, ...(t.requiresExpiry ? { expiresAt: future } : {}) });
+        .send({
+          documentTypeCode: t.code,
+          documentNumber: `DOC-${i}`,
+          ...(t.requiresExpiry ? { expiresAt: future } : {}),
+        });
       expect(submit.status).toBe(201);
 
       if (i < mandatory.length - 1) {
-        await request(http()).post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`).set('Authorization', `Bearer ${adminToken}`).send({ approve: true });
-        const mid = await request(http()).get('/api/v1/drivers/me').set('Authorization', `Bearer ${driverToken}`);
+        await request(http())
+          .post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ approve: true });
+        const mid = await request(http())
+          .get('/api/v1/drivers/me')
+          .set('Authorization', `Bearer ${driverToken}`);
         expect(mid.body.isVerified).toBe(false); // not all approved yet
       } else {
-        await request(http()).post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`).set('Authorization', `Bearer ${adminToken}`).send({ approve: true });
+        await request(http())
+          .post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ approve: true });
       }
     }
 
-    const me = await request(http()).get('/api/v1/drivers/me').set('Authorization', `Bearer ${driverToken}`);
+    const me = await request(http())
+      .get('/api/v1/drivers/me')
+      .set('Authorization', `Bearer ${driverToken}`);
     expect(me.body.isVerified).toBe(true);
   });
 
@@ -96,16 +134,25 @@ describe('KYC verification & expiry (e2e)', () => {
       .post('/api/v1/drivers/me/kyc/documents')
       .set('Authorization', `Bearer ${driverToken}`)
       .send({ documentTypeCode: suspendType.code, documentNumber: 'EXPIRING', expiresAt: past });
-    await request(http()).post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`).set('Authorization', `Bearer ${adminToken}`).send({ approve: true });
+    await request(http())
+      .post(`/api/v1/admin/kyc/documents/${submit.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ approve: true });
 
     // Run the sweep manually (it also runs nightly).
-    const sweep = await request(http()).post('/api/v1/admin/kyc/run-expiry-sweep').set('Authorization', `Bearer ${adminToken}`);
+    const sweep = await request(http())
+      .post('/api/v1/admin/kyc/run-expiry-sweep')
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(sweep.status).toBe(201);
     expect(sweep.body.expired).toBeGreaterThanOrEqual(1);
 
     // The driver is now suspended and no longer verified.
-    const wallet = await request(http()).get(`/api/v1/admin/kyc/drivers/${driverId}/documents`).set('Authorization', `Bearer ${adminToken}`);
-    const expiredDoc = wallet.body.find((d: { documentTypeCode: string }) => d.documentTypeCode === suspendType.code);
+    const wallet = await request(http())
+      .get(`/api/v1/admin/kyc/drivers/${driverId}/documents`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    const expiredDoc = wallet.body.find(
+      (d: { documentTypeCode: string }) => d.documentTypeCode === suspendType.code,
+    );
     expect(expiredDoc.status).toBe('expired');
   });
 });

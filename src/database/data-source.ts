@@ -31,6 +31,8 @@ import { DeviceTokenEntity } from '../notifications/entities/device-token.entity
 import { SupportTicketEntity } from '../support/entities/support-ticket.entity';
 import { SupportMessageEntity } from '../support/entities/support-message.entity';
 import { DriverKycDocumentEntity } from '../kyc/entities/driver-kyc-document.entity';
+import { PaymentOrderEntity } from '../payments/entities/payment-order.entity';
+import { RefundEntity } from '../payments/entities/refund.entity';
 import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
 import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
 import { DriverWalletEntity } from '../settlement/entities/driver-wallet.entity';
@@ -95,6 +97,8 @@ export const dataSourceOptions: DataSourceOptions = {
     SupportTicketEntity,
     SupportMessageEntity,
     DriverKycDocumentEntity,
+    PaymentOrderEntity,
+    RefundEntity,
     DriverProfileEntity,
     DispatchOfferEntity,
     DriverWalletEntity,

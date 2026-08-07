@@ -108,6 +108,25 @@ export default () => ({
     maxAttempts: parseInt(process.env.DISPATCH_MAX_ATTEMPTS ?? '8', 10),
   } as DispatchConfig,
 
+  payments: {
+    mode: (process.env.PAYMENTS_MODE ?? 'test') as 'test' | 'live',
+    provider: process.env.PAYMENTS_PROVIDER ?? 'razorpay',
+    webhookSecret: process.env.PAYMENTS_WEBHOOK_SECRET ?? '',
+    requirePrepayment: (process.env.PAYMENTS_REQUIRE_PREPAYMENT ?? 'false') === 'true',
+  },
+
+  maps: {
+    // Google Distance Matrix API key. When unset, distance falls back to a road-factored
+    // haversine estimate computed server-side (still uncheatable — never the client's number).
+    apiKey: process.env.GOOGLE_MAPS_API_KEY ?? '',
+    // Multiplier applied to straight-line distance to approximate road distance in the fallback.
+    roadFactor: parseFloat(process.env.DISTANCE_ROAD_FACTOR ?? '1.3'),
+    // Cache TTL for resolved distances (seconds).
+    cacheTtlSeconds: parseInt(process.env.DISTANCE_CACHE_TTL_SECONDS ?? '86400', 10),
+    // Reject a client-declared distance that is below this fraction of the computed distance.
+    minClientFraction: parseFloat(process.env.DISTANCE_MIN_CLIENT_FRACTION ?? '0.7'),
+  },
+
   auth: {
     admin: {
       accessSecret: process.env.JWT_ACCESS_SECRET ?? 'dev-access-secret-change-me',

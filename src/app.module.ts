@@ -32,6 +32,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { SupportModule } from './support/support.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { KycModule } from './kyc/kyc.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -123,6 +124,7 @@ import { KycModule } from './kyc/kyc.module';
     SupportModule,
     AnalyticsModule,
     KycModule,
+    PaymentsModule,
     HealthModule,
     SystemModule,
   ],
