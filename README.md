@@ -17,8 +17,9 @@ Built milestone-by-milestone in the order defined in
 
 - ✅ **Milestone 1 — Foundation**
 - ✅ **Milestone 2 — Auth & RBAC**
-- ✅ **Milestone 3 — Catalog & config** (this milestone)
-- ⬜ Milestones 4–13 — not started
+- ✅ **Milestone 3 — Catalog & config**
+- ✅ **Milestone 4 — Pricing & fare engine** (this milestone)
+- ⬜ Milestones 5–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -225,6 +226,37 @@ run `npm run migration:run` — this creates all schema, seeds the bootstrap Sup
 (M2), and seeds the catalog (M3). The platform still cannot **quote** until a Super Admin
 publishes a pricing version in Milestone 4 (`RATES_NOT_CONFIGURED` guards quoting by
 design).
+
+## Pricing & fare engine (Milestone 4)
+
+Pricing lives in immutable versions: a Super Admin creates a draft (every value defaults to
+0), upserts per-vehicle rate cards, then publishes - publishing freezes the version and
+archives the previously-published one. Quoting resolves rates only from the published
+version; a missing version or missing per-vehicle rate fails closed with
+`RATES_NOT_CONFIGURED`. Ops/Finance cannot change pricing or commission (Super Admin writes
+only) - enforced at the API and covered by tests.
+
+The fare engine implements the full section-4.1 stack with an itemized breakdown: base +
+slab distance (over billable km, after included km) + weight surcharge per tonne above a
+free baseline (the audit-M2 fix - actually applied) + labour + waiting beyond the free
+window + additional stops + night % - lifted to the minimum-fare floor, minus coupon
+(flat/percent with cap), = service subtotal; + toll/parking/permit pass-through at zero
+margin + GST (on the discounted service only) = customer payable. Commission applies to the
+service subtotal only - never pass-through, never GST, and per section 4.5's literal
+enumeration it excludes the additional-stop charge. Category percentages are seeded from the
+spec (Home 10, Construction 8, Machine 12, Centering 10; Non-Trading 0 until an admin sets
+it) in a configurable commission_rules table.
+
+Formula-structure choices the spec leaves open (documented in the engine source; all
+rates/percentages come from config, nothing invented): night surcharge = pct x (base +
+distance); GST excludes pass-through; commission is computed on the pre-coupon section-4.5
+component sum.
+
+Endpoints: POST /quotes/preview (public itemized quote, commission stripped - the value M5
+bookings snapshot via the returned pricingVersionId); /admin/pricing/versions (list, get,
+create-draft, upsert-rates, publish); POST /admin/pricing/simulate (admin simulator,
+commission included); /admin/commission-rules; /admin/coupons.
+
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

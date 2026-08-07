@@ -13,6 +13,10 @@ import { MaterialEntity } from '../catalog/entities/material.entity';
 import { KycDocumentTypeEntity } from '../catalog/entities/kyc-document-type.entity';
 import { ServiceCityEntity } from '../catalog/entities/service-city.entity';
 import { CompanySettingsEntity } from '../catalog/entities/company-settings.entity';
+import { PricingVersionEntity } from '../pricing/entities/pricing-version.entity';
+import { VehicleRateEntity } from '../pricing/entities/vehicle-rate.entity';
+import { CommissionRuleEntity } from '../pricing/entities/commission-rule.entity';
+import { CouponEntity } from '../pricing/entities/coupon.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -45,6 +49,10 @@ import { DatabaseConfig } from '../config/configuration';
             KycDocumentTypeEntity,
             ServiceCityEntity,
             CompanySettingsEntity,
+            PricingVersionEntity,
+            VehicleRateEntity,
+            CommissionRuleEntity,
+            CouponEntity,
           ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };

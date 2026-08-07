@@ -12,6 +12,10 @@ import { MaterialEntity } from '../catalog/entities/material.entity';
 import { KycDocumentTypeEntity } from '../catalog/entities/kyc-document-type.entity';
 import { ServiceCityEntity } from '../catalog/entities/service-city.entity';
 import { CompanySettingsEntity } from '../catalog/entities/company-settings.entity';
+import { PricingVersionEntity } from '../pricing/entities/pricing-version.entity';
+import { VehicleRateEntity } from '../pricing/entities/vehicle-rate.entity';
+import { CommissionRuleEntity } from '../pricing/entities/commission-rule.entity';
+import { CouponEntity } from '../pricing/entities/coupon.entity';
 
 // Load .env for the standalone migration CLI (the Nest app loads env via ConfigModule).
 loadEnv();
@@ -51,6 +55,10 @@ export const dataSourceOptions: DataSourceOptions = {
     KycDocumentTypeEntity,
     ServiceCityEntity,
     CompanySettingsEntity,
+    PricingVersionEntity,
+    VehicleRateEntity,
+    CommissionRuleEntity,
+    CouponEntity,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   migrationsTableName: 'typeorm_migrations',
