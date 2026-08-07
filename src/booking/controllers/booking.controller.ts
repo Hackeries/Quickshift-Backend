@@ -12,8 +12,10 @@ import { RolesGuard } from '../../common/auth/roles.guard';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { QuoteBookingDto } from '../dto/quote-booking.dto';
 import { ConfirmBookingDto } from '../dto/confirm-booking.dto';
+import { CancelBookingDto } from '../dto/cancel-booking.dto';
 import { BookingQuoteService } from '../services/booking-quote.service';
 import { BookingService } from '../services/booking.service';
+import { BookingTransitionService } from '../services/booking-transition.service';
 import { bookingView, quoteView } from '../booking.view';
 
 /**
@@ -31,6 +33,7 @@ export class BookingController {
   constructor(
     private readonly quoteService: BookingQuoteService,
     private readonly bookingService: BookingService,
+    private readonly transitions: BookingTransitionService,
   ) {}
 
   @Post('quote')
@@ -59,6 +62,24 @@ export class BookingController {
   @ApiOperation({ summary: 'Get one of the customer’s bookings.' })
   async get(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
     const booking = await this.bookingService.getForCustomer(principal.subjectId, id);
+    return bookingView(booking);
+  }
+
+  @Get(':id/history')
+  @ApiOperation({ summary: 'Status history for one of the customer’s bookings.' })
+  async history(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
+    await this.bookingService.getForCustomer(principal.subjectId, id); // ownership check
+    return this.transitions.history(id);
+  }
+
+  @Post(':id/cancel')
+  @ApiOperation({ summary: 'Cancel one of the customer’s bookings (pre-transit).' })
+  async cancel(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body() dto: CancelBookingDto,
+  ) {
+    const booking = await this.bookingService.cancelByCustomer(principal.subjectId, id, dto.reason);
     return bookingView(booking);
   }
 }

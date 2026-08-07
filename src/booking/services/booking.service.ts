@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { Repository } from 'typeorm';
@@ -9,6 +10,8 @@ import { BookingEntity } from '../entities/booking.entity';
 import { BookingQuoteEntity } from '../entities/booking-quote.entity';
 import { BookingStatus, QuoteStatus } from '../booking.enums';
 import { ConfirmBookingDto } from '../dto/confirm-booking.dto';
+import { BookingTransitionService, TransitionActor } from './booking-transition.service';
+import { BookingEventName, BookingCreatedEvent } from '../events/booking-events';
 
 @Injectable()
 export class BookingService {
@@ -16,6 +19,8 @@ export class BookingService {
     @InjectRepository(BookingEntity) private readonly bookings: Repository<BookingEntity>,
     @InjectRepository(BookingQuoteEntity) private readonly quotes: Repository<BookingQuoteEntity>,
     private readonly pricing: PricingService,
+    private readonly transitions: BookingTransitionService,
+    private readonly events: EventEmitter2,
   ) {}
 
   private generateBookingCode(): string {
@@ -84,7 +89,41 @@ export class BookingService {
     quote.status = QuoteStatus.CONSUMED;
     await this.quotes.save(quote);
 
+    // Record the initial state and announce creation so dispatch (M7) can pick it up.
+    await this.transitions.recordCreation(saved.id, customerId);
+    const event: BookingCreatedEvent = {
+      bookingId: saved.id,
+      customerId,
+      vehicleTypeCode: saved.vehicleTypeCode,
+      categoryCode: saved.categoryCode,
+      scheduledAt: saved.scheduledAt,
+      pickup: { lat: saved.pickup.lat, lng: saved.pickup.lng },
+    };
+    this.events.emit(BookingEventName.CREATED, event);
+
     return saved;
+  }
+
+  /** Customer cancels their own booking (allowed pre-transit). */
+  async cancelByCustomer(
+    customerId: string,
+    bookingId: string,
+    reason?: string,
+  ): Promise<BookingEntity> {
+    const booking = await this.getForCustomer(customerId, bookingId);
+    const cancellable: BookingStatus[] = [
+      BookingStatus.CREATED,
+      BookingStatus.ASSIGNED,
+      BookingStatus.DISPATCHED,
+    ];
+    if (!cancellable.includes(booking.status)) {
+      throw new AppException(ErrorCode.BOOKING_NOT_CANCELLABLE, {
+        message: `A booking in "${booking.status}" cannot be cancelled here.`,
+        details: { status: booking.status },
+      });
+    }
+    const actor: TransitionActor = { type: 'customer', id: customerId };
+    return this.transitions.transition(bookingId, BookingStatus.CANCELLED, actor, { reason });
   }
 
   /** A customer's own bookings (newest first). */

@@ -21,6 +21,12 @@ export interface RedisConfig {
   password?: string;
 }
 
+export interface DispatchConfig {
+  radiusKm: number;
+  acceptanceWindowSeconds: number;
+  maxAttempts: number;
+}
+
 export interface AppConfig {
   env: string;
   port: number;
@@ -93,6 +99,14 @@ export default () => ({
     port: parseInt(process.env.REDIS_PORT ?? '6379', 10),
     password: process.env.REDIS_PASSWORD || undefined,
   } as RedisConfig,
+
+  // Dispatch operational tunables (NOT spec pricing/compliance numbers — safe defaults,
+  // overridable per environment). Radius/window/attempts govern how offers are made.
+  dispatch: {
+    radiusKm: parseInt(process.env.DISPATCH_RADIUS_KM ?? '15', 10),
+    acceptanceWindowSeconds: parseInt(process.env.DISPATCH_ACCEPTANCE_WINDOW_SECONDS ?? '30', 10),
+    maxAttempts: parseInt(process.env.DISPATCH_MAX_ATTEMPTS ?? '8', 10),
+  } as DispatchConfig,
 
   auth: {
     admin: {

@@ -1,4 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -20,6 +21,7 @@ import { AdminModule } from './admin/admin.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { PricingModule } from './pricing/pricing.module';
 import { BookingModule } from './booking/booking.module';
+import { DispatchModule } from './dispatch/dispatch.module';
 
 @Module({
   imports: [
@@ -98,7 +100,9 @@ import { BookingModule } from './booking/booking.module';
     AdminModule,
     CatalogModule,
     PricingModule,
+    EventEmitterModule.forRoot(),
     BookingModule,
+    DispatchModule,
     HealthModule,
     SystemModule,
   ],

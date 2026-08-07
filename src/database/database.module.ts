@@ -19,6 +19,9 @@ import { CommissionRuleEntity } from '../pricing/entities/commission-rule.entity
 import { CouponEntity } from '../pricing/entities/coupon.entity';
 import { BookingEntity } from '../booking/entities/booking.entity';
 import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
+import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
+import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
+import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -57,6 +60,9 @@ import { DatabaseConfig } from '../config/configuration';
             CouponEntity,
             BookingEntity,
             BookingQuoteEntity,
+            BookingStatusHistoryEntity,
+            DriverProfileEntity,
+            DispatchOfferEntity,
           ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };

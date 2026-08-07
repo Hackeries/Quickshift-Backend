@@ -19,8 +19,10 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 2 — Auth & RBAC**
 - ✅ **Milestone 3 — Catalog & config**
 - ✅ **Milestone 4 — Pricing & fare engine**
-- ✅ **Milestone 5 — Compatibility & booking creation** (this milestone)
-- ⬜ Milestones 6–13 — not started
+- ✅ **Milestone 5 — Compatibility & booking creation**
+- ✅ **Milestone 6 — Booking state machine + audit** (this milestone)
+- ✅ **Milestone 7 — Realtime & dispatch** (this milestone)
+- ⬜ Milestones 8–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -283,6 +285,44 @@ customer: a customer can never read another customer's booking (BOOKING_NOT_FOUN
 
 Endpoints: POST /bookings/quote, POST /bookings (confirm), GET /bookings,
 GET /bookings/:id — app audience, customer role.
+
+## Booking state machine + audit (Milestone 6)
+
+Bookings move through an explicit, pure state machine — created to assigned to dispatched to
+in_transit to delivered to settled, with cancellation allowed only before in_transit. Any
+illegal move is rejected with BOOKING_INVALID_TRANSITION; the transition graph is unit-tested
+in isolation. Every transition runs in a row-locked transaction that updates the booking,
+appends an immutable booking_status_history row (from, to, actor, reason, metadata), and
+emits a domain event on the EventEmitter2 bus — so dispatch (M7) and settlement (M8) react to
+state changes rather than being wired in directly. Admin-initiated transitions also land in
+the global audit log. Customer endpoints: POST /bookings/:id/cancel (pre-transit) and
+GET /bookings/:id/history.
+
+## Realtime & dispatch (Milestone 7)
+
+When a booking is created for immediate service, a domain event kicks off dispatch. The
+engine finds the nearest AVAILABLE driver operating the right vehicle type within a radius
+using PostGIS (ST_DWithin for the index-friendly filter, ST_Distance for ordering — backed by
+a GiST index on driver_profiles.last_location), makes a single offer with an acceptance
+window, and — this is the audit-H4 fix — schedules the window as a BullMQ delayed job rather
+than sleeping inside the request. If the window elapses unanswered, the job expires the offer
+and re-offers to the next-nearest driver; a reject re-offers immediately; dispatch stops after
+a configurable number of attempts.
+
+Accepting is atomic: the booking row is locked and only the first driver wins (later accepts
+get BOOKING_ALREADY_ASSIGNED), sibling offers are cancelled, the booking transitions to
+assigned through the M6 state machine, and the driver is marked on-trip. A Socket.IO gateway
+(authenticated with the same app JWT in the handshake) pushes offers to drivers
+(`driver:{userId}` rooms) and status to customers (`customer:{customerId}` rooms); accept and
+reject go through REST for a clean, idempotent, testable write path.
+
+Driver endpoints (app audience, driver role): POST /drivers/me (profile), PATCH
+/drivers/me/availability (go online/offline), POST /drivers/me/location (PostGIS point),
+GET /drivers/me/offers, POST /drivers/offers/:id/accept, POST /drivers/offers/:id/reject.
+
+Dispatch radius, acceptance-window seconds, and max attempts are env-configurable operational
+tunables (DISPATCH_RADIUS_KM=15, DISPATCH_ACCEPTANCE_WINDOW_SECONDS=30, DISPATCH_MAX_ATTEMPTS=8
+by default) — not spec pricing/compliance numbers. BullMQ shares the app's Redis connection.
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

@@ -18,6 +18,9 @@ import { CommissionRuleEntity } from '../pricing/entities/commission-rule.entity
 import { CouponEntity } from '../pricing/entities/coupon.entity';
 import { BookingEntity } from '../booking/entities/booking.entity';
 import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
+import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
+import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
+import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
 
 // Load .env for the standalone migration CLI (the Nest app loads env via ConfigModule).
 loadEnv();
@@ -63,6 +66,9 @@ export const dataSourceOptions: DataSourceOptions = {
     CouponEntity,
     BookingEntity,
     BookingQuoteEntity,
+    BookingStatusHistoryEntity,
+    DriverProfileEntity,
+    DispatchOfferEntity,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   migrationsTableName: 'typeorm_migrations',

@@ -60,6 +60,9 @@ export const envValidationSchema = Joi.object({
   // --- Redis (used by BullMQ + throttler storage + realtime later) ---
   REDIS_HOST: Joi.string().default('localhost'),
   REDIS_PORT: Joi.number().port().default(6379),
+  DISPATCH_RADIUS_KM: Joi.number().min(1).default(15),
+  DISPATCH_ACCEPTANCE_WINDOW_SECONDS: Joi.number().min(5).default(30),
+  DISPATCH_MAX_ATTEMPTS: Joi.number().min(1).default(8),
   REDIS_PASSWORD: Joi.string().allow('').optional(),
 
   // --- Admin auth secrets (consumed in Milestone 2; validated now so prod fails closed) ---
@@ -141,6 +144,9 @@ export type EnvVars = {
   DB_LOGGING: boolean;
   REDIS_HOST: string;
   REDIS_PORT: number;
+  DISPATCH_RADIUS_KM: number;
+  DISPATCH_ACCEPTANCE_WINDOW_SECONDS: number;
+  DISPATCH_MAX_ATTEMPTS: number;
   REDIS_PASSWORD?: string;
   JWT_ACCESS_SECRET: string;
   JWT_REFRESH_SECRET: string;
