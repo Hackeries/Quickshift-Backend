@@ -44,6 +44,15 @@ export const ErrorCode = {
   ROLE_CONFLICT: 'ROLE_CONFLICT',
   EMAIL_TAKEN: 'EMAIL_TAKEN',
   IDENTITY_TOKEN_INVALID: 'IDENTITY_TOKEN_INVALID',
+
+  // --- Catalog & config (Milestone 3) ---
+  CATALOG_CODE_TAKEN: 'CATALOG_CODE_TAKEN',
+  CATALOG_IN_USE: 'CATALOG_IN_USE',
+  CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
+  MATERIAL_NOT_FOUND: 'MATERIAL_NOT_FOUND',
+  VEHICLE_TYPE_NOT_FOUND: 'VEHICLE_TYPE_NOT_FOUND',
+  KYC_DOCUMENT_TYPE_NOT_FOUND: 'KYC_DOCUMENT_TYPE_NOT_FOUND',
+  SERVICE_CITY_NOT_FOUND: 'SERVICE_CITY_NOT_FOUND',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -79,4 +88,11 @@ export const ErrorCodeHttpStatus: Record<ErrorCodeValue, HttpStatus> = {
   [ErrorCode.ROLE_CONFLICT]: HttpStatus.CONFLICT,
   [ErrorCode.EMAIL_TAKEN]: HttpStatus.CONFLICT,
   [ErrorCode.IDENTITY_TOKEN_INVALID]: HttpStatus.UNAUTHORIZED,
+  [ErrorCode.CATALOG_CODE_TAKEN]: HttpStatus.CONFLICT,
+  [ErrorCode.CATALOG_IN_USE]: HttpStatus.CONFLICT,
+  [ErrorCode.CATEGORY_NOT_FOUND]: HttpStatus.NOT_FOUND,
+  [ErrorCode.MATERIAL_NOT_FOUND]: HttpStatus.NOT_FOUND,
+  [ErrorCode.VEHICLE_TYPE_NOT_FOUND]: HttpStatus.NOT_FOUND,
+  [ErrorCode.KYC_DOCUMENT_TYPE_NOT_FOUND]: HttpStatus.NOT_FOUND,
+  [ErrorCode.SERVICE_CITY_NOT_FOUND]: HttpStatus.NOT_FOUND,
 };

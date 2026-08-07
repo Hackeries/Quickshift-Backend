@@ -7,6 +7,12 @@ import { UserEntity } from '../auth/entities/user.entity';
 import { AdminUserEntity } from '../auth/entities/admin-user.entity';
 import { RefreshTokenEntity } from '../auth/entities/refresh-token.entity';
 import { AuditLogEntity } from '../audit/audit-log.entity';
+import { ServiceCategoryEntity } from '../catalog/entities/service-category.entity';
+import { VehicleTypeEntity } from '../catalog/entities/vehicle-type.entity';
+import { MaterialEntity } from '../catalog/entities/material.entity';
+import { KycDocumentTypeEntity } from '../catalog/entities/kyc-document-type.entity';
+import { ServiceCityEntity } from '../catalog/entities/service-city.entity';
+import { CompanySettingsEntity } from '../catalog/entities/company-settings.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -33,6 +39,12 @@ import { DatabaseConfig } from '../config/configuration';
             AdminUserEntity,
             RefreshTokenEntity,
             AuditLogEntity,
+            ServiceCategoryEntity,
+            VehicleTypeEntity,
+            MaterialEntity,
+            KycDocumentTypeEntity,
+            ServiceCityEntity,
+            CompanySettingsEntity,
           ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };

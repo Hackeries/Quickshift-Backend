@@ -17,6 +17,7 @@ import { SystemModule } from './system/system.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AdminModule } from './admin/admin.module';
+import { CatalogModule } from './catalog/catalog.module';
 
 @Module({
   imports: [
@@ -93,6 +94,7 @@ import { AdminModule } from './admin/admin.module';
     AuditModule,
     AuthModule,
     AdminModule,
+    CatalogModule,
     HealthModule,
     SystemModule,
   ],

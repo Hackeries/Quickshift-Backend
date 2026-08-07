@@ -16,8 +16,9 @@ Built milestone-by-milestone in the order defined in
 `/docs/QuickShift-01-Backend-Prompt.md`.
 
 - ✅ **Milestone 1 — Foundation**
-- ✅ **Milestone 2 — Auth & RBAC** (this milestone)
-- ⬜ Milestones 3–13 — not started
+- ✅ **Milestone 2 — Auth & RBAC**
+- ✅ **Milestone 3 — Catalog & config** (this milestone)
+- ⬜ Milestones 4–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -190,6 +191,40 @@ the account is flagged `must_change_password`).
 
 Key auth endpoints: `/auth/app/{login,refresh,logout}`, `/auth/admin/{login,refresh,logout}`,
 `/auth/me`, `/admin/admins` (CRUD, super-admin), `/admin/audit-logs` (super-admin).
+
+## Catalog & config (Milestone 3)
+
+Admin-managed reference data that pricing (M4) and compatibility (M5) build on:
+
+- **Service categories**, **vehicle types**, **materials**, **KYC document types**,
+  **service cities**, **company settings**.
+- Vehicle types carry the compatibility attributes the earlier build omitted —
+  `has_crane`, `is_enclosed`, `is_flatbed`, `max_length_ft/width/height` — all settable via
+  the admin API on create *and* update.
+- Materials carry handling flags (`needs_weatherproofing`, `needs_crane_load`, `oversized`,
+  `fragile`, `is_non_trading`, `requires_mining_permit`).
+- KYC document types carry `requires_expiry` + `suspend_on_expiry`; the M13 expiry job is
+  driven off that flag, so Insurance / PUC / Fitness Certificate / Goods Carriage Permit all
+  auto-suspend.
+
+Public reads (no auth): `GET /catalog/{categories,vehicle-types,materials,cities}` and
+`GET /catalog/materials/:id/compatible-vehicles` (computes the §4.2 compatible set,
+smallest-capacity first). Admin CRUD under `/admin/{categories,vehicle-types,materials,
+kyc-document-types,service-cities,company-settings}` — reads open to any admin, **writes
+Super Admin only** (Ops/Support is read-only on catalog), every write audited, deactivate
+instead of delete.
+
+The seed migration loads the five §2 categories, the §4.2 vehicle fleet (indicative
+capacities — confirm exact tonnage per model before launch), the §5 KYC document set, and a
+starter set of materials. No pricing is seeded (that is M4, and starts at 0).
+
+### Cold-start runbook
+
+A fresh database needs migrations applied before it can serve. After `docker-compose up`,
+run `npm run migration:run` — this creates all schema, seeds the bootstrap Super Admin
+(M2), and seeds the catalog (M3). The platform still cannot **quote** until a Super Admin
+publishes a pricing version in Milestone 4 (`RATES_NOT_CONFIGURED` guards quoting by
+design).
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1
