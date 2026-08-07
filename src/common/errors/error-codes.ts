@@ -126,6 +126,14 @@ export const ErrorCode = {
   // --- Support & analytics (Milestone 12) ---
   TICKET_NOT_FOUND: 'TICKET_NOT_FOUND',
   TICKET_CLOSED: 'TICKET_CLOSED',
+
+  // --- KYC verification & expiry (Milestone 13) ---
+  DRIVER_NOT_VERIFIED: 'DRIVER_NOT_VERIFIED',
+  DRIVER_SUSPENDED: 'DRIVER_SUSPENDED',
+  KYC_DOCUMENT_NOT_FOUND: 'KYC_DOCUMENT_NOT_FOUND',
+  KYC_DOCUMENT_TYPE_UNKNOWN: 'KYC_DOCUMENT_TYPE_UNKNOWN',
+  KYC_EXPIRY_REQUIRED: 'KYC_EXPIRY_REQUIRED',
+  KYC_INVALID_STATE: 'KYC_INVALID_STATE',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -223,4 +231,10 @@ export const ErrorCodeHttpStatus: Record<ErrorCodeValue, HttpStatus> = {
   [ErrorCode.VEHICLE_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.TICKET_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.TICKET_CLOSED]: HttpStatus.CONFLICT,
+  [ErrorCode.DRIVER_NOT_VERIFIED]: HttpStatus.FORBIDDEN,
+  [ErrorCode.DRIVER_SUSPENDED]: HttpStatus.FORBIDDEN,
+  [ErrorCode.KYC_DOCUMENT_NOT_FOUND]: HttpStatus.NOT_FOUND,
+  [ErrorCode.KYC_DOCUMENT_TYPE_UNKNOWN]: HttpStatus.UNPROCESSABLE_ENTITY,
+  [ErrorCode.KYC_EXPIRY_REQUIRED]: HttpStatus.UNPROCESSABLE_ENTITY,
+  [ErrorCode.KYC_INVALID_STATE]: HttpStatus.CONFLICT,
 };

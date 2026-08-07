@@ -26,8 +26,10 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 9 — Verification, cancellation & claims**
 - ✅ **Milestone 10 — Compliance (e-way, permit, GST invoicing)**
 - ✅ **Milestone 11 — Quotation, ratings, fleet, notifications**
-- ✅ **Milestone 12 — Admin support & analytics** (this milestone)
-- ⬜ Milestone 13 — not started
+- ✅ **Milestone 12 — Admin support & analytics**
+- ✅ **Milestone 13 — KYC verification, expiry jobs & contract freeze** (this milestone)
+
+**All 13 milestones complete.**
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -461,6 +463,40 @@ Endpoints — app: POST/GET /support/tickets, GET /support/tickets/:id,
 POST /support/tickets/:id/messages. Admin: GET /admin/support/tickets[/:id],
 POST /admin/support/tickets/:id/messages, PATCH /admin/support/tickets/:id;
 GET /admin/analytics/overview, /bookings-trend, /top-drivers.
+
+## KYC verification, expiry jobs & contract freeze (Milestone 13)
+
+**Driver KYC verification.** Drivers submit documents of the types defined in the KYC catalog;
+admins verify or reject them. A driver's `is_verified` is never a manual toggle — it is
+recomputed from their held documents against the MANDATORY active types: verified iff every
+mandatory type has an approved, non-expired document. Dispatch has been secure-by-default since
+M7 (`is_verified = true AND is_suspended = false` in the nearest-driver query), so an unverified
+or suspended driver simply receives no offers.
+
+**Expiry-driven suspension (audit H3).** A nightly cron (also triggerable by an admin) runs an
+expiry sweep: for every verified document whose expiry has lapsed and whose type carries
+`suspend_on_expiry`, it marks the document expired, drops the driver's verification, suspends
+them, and takes them offline. This is driven entirely off the `suspend_on_expiry` flag in the
+document catalog — never a hardcoded document set — which is exactly the H3 finding.
+
+The verification and expiry rules live in a pure, exhaustively unit-tested helper.
+
+Endpoints — driver: GET/POST /drivers/me/kyc/documents. Admin: GET /admin/kyc/documents/pending,
+GET /admin/kyc/drivers/:id/documents, POST /admin/kyc/documents/:id/review,
+POST /admin/kyc/run-expiry-sweep.
+
+## Contract freeze
+
+- **Local dev compose** — the `api` service sits behind the `full` profile, so
+  `docker compose up -d` starts only postgres + redis (run the API on the host with
+  `npm run start:dev`); `docker compose --profile full up -d` runs the whole stack containerised.
+- **Dependency sweep** — a non-breaking `npm audit fix` was applied. Remaining advisories are in
+  dev-only transitive tooling and require breaking major upgrades; they are intentionally
+  deferred rather than forced at freeze.
+- **Carried-forward flags to confirm before production** — the driver settlement formula
+  (`SettlementCalculator`, M8) should be confirmed against Master Spec §6/§7; real bank/UPI
+  payout disbursement, Google Maps distance/geocoding, FCM/APNs push, and NIC/GSP e-way
+  generation are all isolated seams to wire to their providers.
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

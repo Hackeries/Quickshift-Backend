@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -30,6 +31,7 @@ import { RatingsModule } from './ratings/ratings.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SupportModule } from './support/support.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { KycModule } from './kyc/kyc.module';
 
 @Module({
   imports: [
@@ -109,6 +111,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     CatalogModule,
     PricingModule,
     EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
     BookingModule,
     DispatchModule,
     ComplianceModule,
@@ -119,6 +122,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     NotificationsModule,
     SupportModule,
     AnalyticsModule,
+    KycModule,
     HealthModule,
     SystemModule,
   ],

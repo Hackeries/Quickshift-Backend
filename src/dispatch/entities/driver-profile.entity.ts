@@ -33,6 +33,13 @@ export class DriverProfileEntity extends BaseEntity {
   @Column({ name: 'is_verified', type: 'boolean', default: false })
   isVerified!: boolean;
 
+  /** Suspended drivers receive no dispatch offers (e.g. an expired mandatory document). */
+  @Column({ name: 'is_suspended', type: 'boolean', default: false })
+  isSuspended!: boolean;
+
+  @Column({ name: 'suspended_reason', type: 'varchar', length: 256, nullable: true })
+  suspendedReason!: string | null;
+
   /** Denormalised rating aggregate, updated on each new rating. */
   @Column({ name: 'rating_avg', type: 'numeric', precision: 3, scale: 2, default: 0 })
   ratingAvg!: string;

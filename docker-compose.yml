@@ -33,6 +33,10 @@ services:
       retries: 10
 
   api:
+    # Behind the "full" profile so a plain `docker compose up -d` starts ONLY postgres + redis
+    # (the datastores you need for local dev). Run the API on the host with `npm run start:dev`,
+    # or run the fully-containerised stack with `docker compose --profile full up -d`.
+    profiles: ["full"]
     build:
       context: .
       target: development

@@ -68,4 +68,9 @@ export class UpdateCompanySettingsDto {
   @IsInt()
   @Min(1)
   ewayValidityKmPerDay?: number;
+
+  @ApiPropertyOptional({ description: 'Require drivers to be KYC-verified before dispatch.' })
+  @IsOptional()
+  @IsBoolean()
+  requireDriverVerification?: boolean;
 }

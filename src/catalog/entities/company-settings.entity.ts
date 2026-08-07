@@ -81,4 +81,11 @@ export class CompanySettingsEntity extends BaseEntity {
 
   @Column({ name: 'eway_validity_km_per_day', type: 'int', default: 200 })
   ewayValidityKmPerDay!: number;
+
+  /**
+   * Require drivers to be KYC-verified (and not suspended) before they receive dispatch offers.
+   * Defaults to true — production should never dispatch to an unverified driver.
+   */
+  @Column({ name: 'require_driver_verification', type: 'boolean', default: true })
+  requireDriverVerification!: boolean;
 }

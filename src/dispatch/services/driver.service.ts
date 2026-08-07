@@ -77,10 +77,15 @@ export class DriverService {
     radiusMeters: number;
     excludeDriverIds: string[];
     limit: number;
+    requireVerified?: boolean;
   }): Promise<NearestDriverRow[]> {
     const { lat, lng, vehicleTypeCode, radiusMeters, excludeDriverIds, limit } = params;
+    const requireVerified = params.requireVerified !== false; // secure by default
     const exclude =
       excludeDriverIds.length > 0 ? excludeDriverIds : ['00000000-0000-0000-0000-000000000000'];
+    const verificationClause = requireVerified
+      ? 'AND is_verified = true AND is_suspended = false'
+      : '';
     const rows: Array<{ driver_id: string; user_id: string; distance_meters: string }> =
       await this.drivers.query(
         `SELECT id AS driver_id, user_id,
@@ -90,6 +95,7 @@ export class DriverService {
             AND vehicle_type_code = $3
             AND last_location IS NOT NULL
             AND deleted_at IS NULL
+            ${verificationClause}
             AND id <> ALL($4::uuid[])
             AND ST_DWithin(last_location, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $5)
           ORDER BY distance_meters ASC
