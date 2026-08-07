@@ -1,0 +1,19 @@
+# deps / build
+/node_modules
+/dist
+/coverage
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+logs
+
+# os / editor
+.DS_Store
+.idea
+.vscode

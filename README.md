@@ -1,1 +1,170 @@
-# Quickshift-Backend
+# QuickShift — Backend (`quickshift-backend`)
+
+The backend API for the QuickShift construction & heavy-material logistics marketplace.
+It owns **all** business logic — fares, compatibility, the booking state machine,
+settlement, and compliance. The three client apps (Customer, Driver, Admin) only render
+what this API returns.
+
+> Source of truth for behaviour: `/docs/QuickShift-Master-Specification.md`. When anything
+> conflicts, the Master Spec wins.
+
+---
+
+## Status
+
+Built milestone-by-milestone in the order defined in
+`/docs/QuickShift-01-Backend-Prompt.md`.
+
+- ✅ **Milestone 1 — Foundation** (this milestone)
+- ⬜ Milestone 2 — Auth & RBAC
+- ⬜ Milestones 3–13 — not started
+
+Each milestone is planned, reviewed, built, and tested before the next begins.
+
+---
+
+## Stack (locked — per Master Spec §8)
+
+NestJS · PostgreSQL + **PostGIS** · Redis (+ BullMQ, from M7) · Socket.IO (from M7) ·
+Firebase Phone Auth for app users (from M2) · Google Maps · FCM/APNs · AWS S3 (signed
+URLs) · Razorpay/PhonePe/Cashfree · Docker + docker-compose.
+
+TypeORM is the ORM (explicit migrations, `synchronize: false` everywhere; native PostGIS
+support for the M7 nearest-driver query).
+
+---
+
+## Prerequisites
+
+- Node.js 22 LTS
+- Docker + Docker Compose (for local Postgres/PostGIS + Redis)
+
+---
+
+## Quick start (local, with docker-compose)
+
+```bash
+cp .env.example .env            # dev defaults already match docker-compose
+docker-compose up -d postgres redis
+npm ci
+npm run migration:run           # enables uuid-ossp + postgis, creates tables
+npm run start:dev
+```
+
+Then:
+
+- API base: `http://localhost:3000/api/v1`
+- OpenAPI / Swagger UI: `http://localhost:3000/api/docs`
+- Liveness: `GET http://localhost:3000/api/v1/health/live`
+- Readiness (DB + PostGIS + Redis): `GET http://localhost:3000/api/v1/health`
+
+Or run the whole stack (API included) in containers:
+
+```bash
+docker-compose up --build
+docker-compose run --rm api npm run migration:run
+```
+
+---
+
+## Environment variables
+
+Full list with dev defaults in [`.env.example`](./.env.example). Highlights:
+
+| Variable | Purpose | Dev default |
+|---|---|---|
+| `NODE_ENV` | `development` \| `test` \| `production` | `development` |
+| `PORT` | HTTP port | `3000` |
+| `DB_HOST/PORT/USERNAME/PASSWORD/NAME` | Postgres + PostGIS | matches docker-compose |
+| `REDIS_HOST/PORT/PASSWORD` | Redis (throttler now; BullMQ/realtime later) | `localhost:6379` |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Admin auth (used in M2) | insecure `dev-…` defaults |
+| `RATE_LIMIT_TTL_SECONDS` / `RATE_LIMIT_MAX` | Global rate limit | `60s` / `120` |
+| `IDEMPOTENCY_TTL_HOURS` | Idempotency record retention | `24` |
+| `PAYMENTS_PROVIDER` | `local` \| `razorpay` \| `phonepe` \| `cashfree` | `local` |
+
+**Fail-closed configuration.** In `production`, DB credentials and JWT secrets are
+**required** and the app aborts boot if they are missing. It also refuses to start if the
+insecure `dev-` JWT secrets are used in production. In development every external provider
+(Firebase, Maps, FCM, S3, payments, GSTN) is optional and backed by a safe local default,
+so development never blocks on external credentials.
+
+---
+
+## Provider abstraction philosophy
+
+Per the build brief's non-negotiables, every external dependency is (or will be) behind a
+swappable interface with a safe local default:
+
+- **SMS/OTP → Firebase Phone Auth** (M2): local dev provider accepts a stubbed token so no
+  Firebase credentials are needed to develop; production verifies real Firebase ID tokens.
+- **Maps, Push (FCM/APNs), Payments, GSTN e-way, S3** arrive in their milestones, each with
+  a `local` default provider selectable by env config.
+
+Milestone 1 establishes the pattern (config validation, typed config, DI modules); the
+concrete providers land where the spec introduces them.
+
+---
+
+## Migrations
+
+Schema changes only ever go through explicit, versioned migrations — there is no
+auto-synchronise path, even in development.
+
+```bash
+npm run migration:run          # apply pending migrations
+npm run migration:revert       # roll back the last migration
+npm run migration:generate -- src/database/migrations/<Name>   # diff entities → migration
+npm run migration:create -- src/database/migrations/<Name>     # empty migration
+```
+
+Current migrations:
+
+1. `EnableExtensions` — `uuid-ossp` (UUID PKs) + `postgis` (geospatial, M7).
+2. `CreateIdempotencyKeys` — the idempotency store.
+
+---
+
+## Tests
+
+```bash
+npm test            # unit tests (no external services needed)
+npm run test:cov    # unit tests with coverage
+npm run test:e2e    # end-to-end — requires Postgres(+PostGIS) + Redis + migrations applied
+```
+
+Unit tests cover the idempotency decision logic, the global error-envelope filter, and
+env validation. The e2e suite boots the app and checks health, request-id propagation, the
+error envelope, and idempotency replay/conflict against live Postgres + Redis.
+
+CI (`.github/workflows/ci.yml`) runs lint → build → migrate → unit → e2e against Postgres
+(PostGIS) and Redis service containers on every push and PR.
+
+---
+
+## Platform conventions (established in Milestone 1)
+
+- **API shape:** everything under `/api/v1` (URI-versioned; `/v2` possible later).
+- **Error envelope:** every failure returns
+  `{ "error": { "code", "message", "details?", "requestId", "timestamp", "path" } }`.
+  `code` is a stable machine-readable string the apps switch on — see
+  `src/common/errors/error-codes.ts`. Internal errors never leak stack traces or SQL.
+- **Request id:** inbound `X-Request-Id` is reused or a UUID is generated, echoed on the
+  response, attached to every log line, and available anywhere via `getRequestId()`.
+- **Idempotency:** state-changing endpoints marked `@Idempotent()` require an
+  `Idempotency-Key` header. Retries with the same key + body replay the original response;
+  reuse with a different body returns `IDEMPOTENCY_CONFLICT`; an in-flight duplicate returns
+  `IDEMPOTENCY_IN_PROGRESS`. Backed by Postgres so a cache flush can't cause a double action.
+- **Base entity:** UUID PK, `created_at` / `updated_at` (timestamptz), `deleted_at`
+  soft-delete.
+- **Security:** helmet, CORS allowlist, Redis-backed rate limiting, body-size limits, and a
+  strict global `ValidationPipe` (unknown fields rejected).
+
+### Milestone 1 demo endpoints
+
+`src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1
+plumbing end-to-end (and in the e2e suite). They are **not** domain endpoints and will be
+removed once real state-changing endpoints exist:
+
+- `GET  /api/v1/system/request-id` — echoes the request id.
+- `POST /api/v1/system/echo` — `@Idempotent()`; returns a fresh token, replayed on retry.
+- `GET  /api/v1/system/boom` — raises a domain error to show the envelope.

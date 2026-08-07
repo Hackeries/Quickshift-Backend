@@ -1,0 +1,63 @@
+# Local development stack for QuickShift backend.
+#   docker-compose up            # start postgres(+postgis), redis, api
+#   docker-compose run --rm api npm run migration:run   # apply migrations
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: quickshift-postgres
+    environment:
+      POSTGRES_USER: quickshift
+      POSTGRES_PASSWORD: quickshift
+      POSTGRES_DB: quickshift
+    ports:
+      - "5432:5432"
+    volumes:
+      - quickshift_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quickshift -d quickshift"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: quickshift-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - quickshift_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      target: development
+    container_name: quickshift-api
+    command: npm run start:dev
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: quickshift
+      DB_PASSWORD: quickshift
+      DB_NAME: quickshift
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+
+volumes:
+  quickshift_pg:
+  quickshift_redis:
