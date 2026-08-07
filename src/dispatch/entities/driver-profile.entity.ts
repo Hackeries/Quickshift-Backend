@@ -33,6 +33,13 @@ export class DriverProfileEntity extends BaseEntity {
   @Column({ name: 'is_verified', type: 'boolean', default: false })
   isVerified!: boolean;
 
+  /** Denormalised rating aggregate, updated on each new rating. */
+  @Column({ name: 'rating_avg', type: 'numeric', precision: 3, scale: 2, default: 0 })
+  ratingAvg!: string;
+
+  @Column({ name: 'rating_count', type: 'int', default: 0 })
+  ratingCount!: number;
+
   /** Last known location timestamp; the geography column itself is read/written via SQL. */
   @Column({ name: 'last_location_at', type: 'timestamptz', nullable: true })
   lastLocationAt!: Date | null;

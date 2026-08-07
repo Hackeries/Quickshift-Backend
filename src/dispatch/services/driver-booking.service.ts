@@ -7,13 +7,15 @@ import { BookingEntity } from '../../booking/entities/booking.entity';
 import { BookingStatus, OtpPurpose } from '../../booking/booking.enums';
 import { BookingTransitionService } from '../../booking/services/booking-transition.service';
 import { BookingOtpService } from '../../booking/services/booking-otp.service';
+import { ComplianceService } from '../../compliance/services/compliance.service';
 import { DriverService } from './driver.service';
 
 /**
  * Driver-side trip progress. Each transition is scoped to the ASSIGNED driver — a driver can
  * only advance their own booking — and goes through the M6 state machine, so illegal jumps are
  * impossible and every step is audited in history. Pickup and delivery require OTP
- * verification (drop always; pickup when configured).
+ * verification (drop always; pickup when configured). Dispatch is gated on compliance
+ * (mining permit + e-way bill) so goods never move without the required documents.
  */
 @Injectable()
 export class DriverBookingService {
@@ -22,6 +24,7 @@ export class DriverBookingService {
     private readonly drivers: DriverService,
     private readonly transitions: BookingTransitionService,
     private readonly otps: BookingOtpService,
+    private readonly compliance: ComplianceService,
   ) {}
 
   private async assertAssigned(userId: string, bookingId: string) {
@@ -53,7 +56,10 @@ export class DriverBookingService {
     );
   }
 
-  dispatch(userId: string, bookingId: string) {
+  /** Dispatch (assigned → dispatched). Gated on compliance — permit + e-way must be present. */
+  async dispatch(userId: string, bookingId: string) {
+    const { booking } = await this.assertAssigned(userId, bookingId);
+    await this.compliance.assertDispatchAllowed(booking);
     return this.advance(userId, bookingId, BookingStatus.DISPATCHED, [BookingStatus.ASSIGNED]);
   }
 

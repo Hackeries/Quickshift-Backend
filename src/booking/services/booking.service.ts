@@ -6,9 +6,14 @@ import { Repository } from 'typeorm';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PricingService } from '../../pricing/services/pricing.service';
+import { FareBreakdown } from '../../pricing/services/fare-engine.service';
 import { BookingEntity } from '../entities/booking.entity';
 import { BookingQuoteEntity } from '../entities/booking-quote.entity';
 import { BookingStatus, QuoteStatus } from '../booking.enums';
+import { BookingLocation } from '../booking.types';
+
+const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
+
 import { ConfirmBookingDto } from '../dto/confirm-booking.dto';
 import { BookingTransitionService, TransitionActor } from './booking-transition.service';
 import { CancellationPolicyService } from './cancellation-policy.service';
@@ -107,6 +112,86 @@ export class BookingService {
     };
     this.events.emit(BookingEventName.CREATED, event);
 
+    return saved;
+  }
+
+  /**
+   * Create a booking directly from an accepted manual quotation (§4.1a). The Ops-set price is
+   * the service subtotal; commission comes from the category rule. The resulting breakdown is
+   * frozen onto the booking exactly like an instant booking, so dispatch, settlement, and
+   * invoicing all work unchanged.
+   */
+  async createFromQuotation(input: {
+    customerId: string;
+    categoryCode: string;
+    materialId: string;
+    vehicleTypeCode: string;
+    pickup: BookingLocation;
+    drop: BookingLocation;
+    distanceKm: number;
+    declaredWeightKg: number;
+    declaredGoodsValue: number;
+    quotedAmount: number;
+    commissionPct: number;
+  }): Promise<BookingEntity> {
+    const service = round2(input.quotedAmount);
+    const commission = round2((service * input.commissionPct) / 100);
+    const fareBreakdown: FareBreakdown = {
+      baseFare: service,
+      distanceFare: 0,
+      weightSurcharge: 0,
+      labour: 0,
+      waiting: 0,
+      additionalStops: 0,
+      nightSurcharge: 0,
+      commissionableSubtotal: service,
+      serviceSubtotal: service,
+      minimumFareApplied: false,
+      couponCode: null,
+      couponApplied: false,
+      couponReason: null,
+      couponDiscount: 0,
+      discountedService: service,
+      passThrough: 0,
+      gst: 0,
+      customerPayable: service,
+      commissionPct: input.commissionPct,
+      commission,
+    };
+
+    const booking: BookingEntity = this.bookings.create({
+      bookingCode: this.generateBookingCode(),
+      customerId: input.customerId,
+      categoryCode: input.categoryCode,
+      materialId: input.materialId,
+      vehicleTypeCode: input.vehicleTypeCode,
+      pickup: input.pickup,
+      drop: input.drop,
+      pickupState: input.pickup.state,
+      dropState: input.drop.state,
+      distanceKm: String(input.distanceKm),
+      declaredWeightKg: String(input.declaredWeightKg),
+      declaredGoodsValue: String(input.declaredGoodsValue),
+      materialPhotoKeys: [],
+      scheduledAt: null,
+      extras: {},
+      pricingVersionId: null,
+      fareBreakdown,
+      customerPayable: String(service),
+      quoteId: null,
+      status: BookingStatus.CREATED,
+    });
+    const saved = await this.bookings.save(booking);
+    await this.transitions.recordCreation(saved.id, input.customerId);
+    const event: BookingCreatedEvent = {
+      bookingId: saved.id,
+      customerId: input.customerId,
+      vehicleTypeCode: saved.vehicleTypeCode,
+      categoryCode: saved.categoryCode,
+      scheduledAt: saved.scheduledAt,
+      pickup: { lat: saved.pickup.lat, lng: saved.pickup.lng },
+    };
+    this.events.emit(BookingEventName.CREATED, event);
     return saved;
   }
 

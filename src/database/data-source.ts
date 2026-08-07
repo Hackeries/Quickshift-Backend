@@ -21,6 +21,15 @@ import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
 import { BookingOtpEntity } from '../booking/entities/booking-otp.entity';
 import { ClaimEntity } from '../claims/entities/claim.entity';
+import { EwayBillEntity } from '../compliance/entities/eway-bill.entity';
+import { InvoiceEntity } from '../compliance/entities/invoice.entity';
+import { InvoiceCounterEntity } from '../compliance/entities/invoice-counter.entity';
+import { QuotationRequestEntity } from '../quotation/entities/quotation-request.entity';
+import { RatingEntity } from '../ratings/entities/rating.entity';
+import { DriverVehicleEntity } from '../dispatch/entities/driver-vehicle.entity';
+import { DeviceTokenEntity } from '../notifications/entities/device-token.entity';
+import { SupportTicketEntity } from '../support/entities/support-ticket.entity';
+import { SupportMessageEntity } from '../support/entities/support-message.entity';
 import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
 import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
 import { DriverWalletEntity } from '../settlement/entities/driver-wallet.entity';
@@ -75,6 +84,15 @@ export const dataSourceOptions: DataSourceOptions = {
     BookingStatusHistoryEntity,
     BookingOtpEntity,
     ClaimEntity,
+    EwayBillEntity,
+    InvoiceEntity,
+    InvoiceCounterEntity,
+    QuotationRequestEntity,
+    RatingEntity,
+    DriverVehicleEntity,
+    DeviceTokenEntity,
+    SupportTicketEntity,
+    SupportMessageEntity,
     DriverProfileEntity,
     DispatchOfferEntity,
     DriverWalletEntity,

@@ -24,6 +24,12 @@ import { BookingModule } from './booking/booking.module';
 import { DispatchModule } from './dispatch/dispatch.module';
 import { SettlementModule } from './settlement/settlement.module';
 import { ClaimsModule } from './claims/claims.module';
+import { ComplianceModule } from './compliance/compliance.module';
+import { QuotationModule } from './quotation/quotation.module';
+import { RatingsModule } from './ratings/ratings.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { SupportModule } from './support/support.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -105,8 +111,14 @@ import { ClaimsModule } from './claims/claims.module';
     EventEmitterModule.forRoot(),
     BookingModule,
     DispatchModule,
+    ComplianceModule,
     SettlementModule,
     ClaimsModule,
+    QuotationModule,
+    RatingsModule,
+    NotificationsModule,
+    SupportModule,
+    AnalyticsModule,
     HealthModule,
     SystemModule,
   ],

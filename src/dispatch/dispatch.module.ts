@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
 import { BookingModule } from '../booking/booking.module';
+import { ComplianceModule } from '../compliance/compliance.module';
 import { BookingEntity } from '../booking/entities/booking.entity';
 import { RedisConfig } from '../config/configuration';
 import { DriverProfileEntity } from './entities/driver-profile.entity';
@@ -17,11 +18,19 @@ import { DISPATCH_QUEUE } from './queue/dispatch.queue';
 import { DriverController } from './controllers/driver.controller';
 import { DispatchController } from './controllers/dispatch.controller';
 import { DriverBookingController } from './controllers/driver-booking.controller';
+import { FleetController } from './controllers/fleet.controller';
 import { DriverBookingService } from './services/driver-booking.service';
+import { FleetService } from './services/fleet.service';
+import { DriverVehicleEntity } from './entities/driver-vehicle.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([DriverProfileEntity, DispatchOfferEntity, BookingEntity]),
+    TypeOrmModule.forFeature([
+      DriverProfileEntity,
+      DispatchOfferEntity,
+      BookingEntity,
+      DriverVehicleEntity,
+    ]),
     // BullMQ shares the app's Redis. registerQueueAsync avoids a second global config.
     BullModule.forRootAsync({
       imports: [ConfigModule],
@@ -34,8 +43,9 @@ import { DriverBookingService } from './services/driver-booking.service';
     BullModule.registerQueue({ name: DISPATCH_QUEUE }),
     AuthModule, // guards + TokenService (gateway handshake)
     BookingModule, // BookingTransitionService
+    ComplianceModule, // dispatch compliance gate (permit + e-way)
   ],
-  controllers: [DriverController, DispatchController, DriverBookingController],
+  controllers: [DriverController, DispatchController, DriverBookingController, FleetController],
   providers: [
     DriverService,
     DispatchService,
@@ -43,6 +53,7 @@ import { DriverBookingService } from './services/driver-booking.service';
     DispatchGateway,
     DispatchProcessor,
     DriverBookingService,
+    FleetService,
   ],
   exports: [DriverService, DispatchService],
 })

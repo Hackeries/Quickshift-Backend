@@ -70,4 +70,15 @@ export class CompanySettingsEntity extends BaseEntity {
     default: 0,
   })
   cancelDispatchedFeePct!: string;
+
+  // --- Compliance (M10). E-way threshold defaults to the standard GST figure but is
+  // configurable; the company's state code drives IGST vs CGST/SGST on invoices. ---
+  @Column({ name: 'company_state_code', type: 'varchar', length: 64, nullable: true })
+  companyStateCode!: string | null;
+
+  @Column({ name: 'eway_threshold', type: 'numeric', precision: 14, scale: 2, default: 50000 })
+  ewayThreshold!: string;
+
+  @Column({ name: 'eway_validity_km_per_day', type: 'int', default: 200 })
+  ewayValidityKmPerDay!: number;
 }

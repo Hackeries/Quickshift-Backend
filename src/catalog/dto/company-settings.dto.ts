@@ -49,4 +49,23 @@ export class UpdateCompanySettingsDto {
   @Min(0)
   @Max(100)
   cancelDispatchedFeePct?: number;
+
+  @ApiPropertyOptional({ description: "Company's state (for IGST vs CGST/SGST on invoices)." })
+  @IsOptional()
+  @IsString()
+  companyStateCode?: string;
+
+  @ApiPropertyOptional({
+    description: 'E-way bill threshold in rupees (tested against declared goods value).',
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  ewayThreshold?: number;
+
+  @ApiPropertyOptional({ description: 'E-way bill validity: km covered per day of validity.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  ewayValidityKmPerDay?: number;
 }

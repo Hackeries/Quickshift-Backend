@@ -23,8 +23,11 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 6 — Booking state machine + audit** (this milestone)
 - ✅ **Milestone 7 — Realtime & dispatch**
 - ✅ **Milestone 8 — Wallet, settlement & TDS**
-- ✅ **Milestone 9 — Verification, cancellation & claims** (this milestone)
-- ⬜ Milestones 10–13 — not started
+- ✅ **Milestone 9 — Verification, cancellation & claims**
+- ✅ **Milestone 10 — Compliance (e-way, permit, GST invoicing)**
+- ✅ **Milestone 11 — Quotation, ratings, fleet, notifications**
+- ✅ **Milestone 12 — Admin support & analytics** (this milestone)
+- ⬜ Milestone 13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -385,6 +388,79 @@ Endpoints — driver: pickup/deliver now take an { otp }. Customer: GET /booking
 GET /bookings/:id/cancellation-quote, POST /claims, GET /claims. Admin: GET /admin/claims,
 POST /admin/claims/:id/review, POST /admin/claims/:id/resolve, plus OTP/cancellation config
 on company settings.
+
+## Compliance — e-way, permit, GST invoicing (Milestone 10)
+
+**E-way bill (audit H2).** Whether an e-way bill is required is assessed against the DECLARED
+GOODS VALUE — never the fare — and whether the movement crosses state lines (pickup vs drop
+state). A bill is required when goods value ≥ a configurable threshold (default ₹50,000, the
+standard GST figure). Dispatch is blocked (EWAY_BILL_REQUIRED) until a number is recorded; the
+customer can supply a consignor-provided number, and platform generation via NIC/GSP is an
+integration seam. Validity is set from the trip distance (a day per configurable km).
+
+**Mining/transit permit.** Materials flagged requires_mining_permit (sand, minor minerals)
+cannot be dispatched until a permit number is recorded (MINING_PERMIT_REQUIRED) — the legal
+transit-pass requirement, enforced before goods move.
+
+**Non-trading materials** move under the consignor's own e-way bill and carry zero platform
+commission (from M4); the invoice covers the transport service only.
+
+**GST invoicing (§7.2).** On delivery, a tax invoice is issued from the company's GSTIN/legal
+fields with a gapless per-financial-year number (locked counter): IGST for interstate
+movement, CGST + SGST for intra-state, split so the halves reconcile exactly to the GST amount.
+Taxable value + GST come from the frozen fare snapshot — never re-rated. Idempotent per booking.
+
+Endpoints — customer: GET /bookings/:id/compliance, POST /bookings/:id/permit,
+POST /bookings/:id/eway, GET /bookings/:id/invoice. Admin: GET /admin/invoices,
+GET /admin/bookings/:id/eway, POST /admin/bookings/:id/invoice (recover). Config on company
+settings: company_state_code, eway_threshold, eway_validity_km_per_day.
+
+## Quotation, ratings, fleet & notifications (Milestone 11)
+
+**Quotation flow (§4.1a).** Categories priced by quotation (e.g. Machine Shifting) can't be
+instant-quoted; the customer files a request, Ops prices it (with a validity window), and the
+customer accepts — which converts it into a booking with a frozen breakdown (quoted amount as
+the service subtotal, category commission applied), so dispatch, settlement, and invoicing all
+work unchanged. This is the Porter on-demand-quote model for large/complex moves.
+
+**Ratings.** After delivery both sides rate 1–5 with an optional comment (one per side per
+booking). The driver's aggregate (avg + count) is denormalised onto the profile, recomputed
+exactly under a row lock rather than incrementally, so it never drifts.
+
+**Fleet.** Drivers register and manage their own vehicles (registration number, make/model,
+active flag), scoped to the driver.
+
+**Notifications.** Device tokens register per user (FCM/APNs); a NotificationService fans out
+to a driver's/customer's active devices through a push seam (logs in dev, real SDK is a
+one-file swap). A listener pushes the customer updates on assignment, dispatch, transit,
+delivery, and cancellation.
+
+Endpoints — customer: POST/GET /quotations, /quotations/:id/accept|reject,
+POST /bookings/:id/rate-driver, POST /devices. Driver: /drivers/me/vehicles CRUD,
+POST /drivers/me/bookings/:id/rate-customer. Admin: GET /admin/quotations,
+POST /admin/quotations/:id/quote.
+
+## Admin support & analytics (Milestone 12)
+
+**Support ticketing.** Customers and drivers open tickets (optionally linked to a booking),
+with a threaded message conversation. Ops lists/filters by status, assigns, replies, and moves
+tickets through open → in_progress → waiting → resolved → closed. A requester reply on a
+resolved/waiting ticket reopens it; a closed ticket takes no new messages. Ownership is
+enforced — a requester only sees their own tickets.
+
+**Operational analytics** (admin, read-only aggregates over existing tables):
+- Overview — booking funnel by status with cancellation + fulfilment rates; GMV, commission,
+  TDS, net settled to drivers; driver counts + verified + average rating; claims by status.
+- Bookings trend — daily counts over the last N days.
+- Top drivers — leaderboard by net earnings.
+
+The rate derivations are isolated in a pure, unit-tested helper (no divide-by-zero, exact
+percentages). All money aggregates read the settlement ledger in paise and render rupees.
+
+Endpoints — app: POST/GET /support/tickets, GET /support/tickets/:id,
+POST /support/tickets/:id/messages. Admin: GET /admin/support/tickets[/:id],
+POST /admin/support/tickets/:id/messages, PATCH /admin/support/tickets/:id;
+GET /admin/analytics/overview, /bookings-trend, /top-drivers.
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

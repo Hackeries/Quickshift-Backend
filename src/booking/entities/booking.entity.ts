@@ -61,8 +61,8 @@ export class BookingEntity extends BaseEntity {
   extras!: Record<string, unknown>;
 
   // --- frozen fare snapshot ---
-  @Column({ name: 'pricing_version_id', type: 'uuid' })
-  pricingVersionId!: string;
+  @Column({ name: 'pricing_version_id', type: 'uuid', nullable: true })
+  pricingVersionId!: string | null;
 
   @Column({ name: 'fare_breakdown', type: 'jsonb' })
   fareBreakdown!: FareBreakdown;
@@ -77,6 +77,13 @@ export class BookingEntity extends BaseEntity {
   @Index('ix_bookings_assigned_driver')
   @Column({ name: 'assigned_driver_id', type: 'uuid', nullable: true })
   assignedDriverId!: string | null;
+
+  /** Mining/transit permit for regulated materials (sand, minor minerals) — §7.4. */
+  @Column({ name: 'mining_permit_number', type: 'varchar', length: 128, nullable: true })
+  miningPermitNumber!: string | null;
+
+  @Column({ name: 'mining_permit_doc_key', type: 'varchar', length: 512, nullable: true })
+  miningPermitDocKey!: string | null;
 
   @Index('ix_bookings_status')
   @Column({ type: 'varchar', length: 16, default: BookingStatus.CREATED })
