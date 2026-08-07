@@ -21,8 +21,9 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 4 — Pricing & fare engine**
 - ✅ **Milestone 5 — Compatibility & booking creation**
 - ✅ **Milestone 6 — Booking state machine + audit** (this milestone)
-- ✅ **Milestone 7 — Realtime & dispatch** (this milestone)
-- ⬜ Milestones 8–13 — not started
+- ✅ **Milestone 7 — Realtime & dispatch**
+- ✅ **Milestone 8 — Wallet, settlement & TDS** (this milestone)
+- ⬜ Milestones 9–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -323,6 +324,37 @@ GET /drivers/me/offers, POST /drivers/offers/:id/accept, POST /drivers/offers/:i
 Dispatch radius, acceptance-window seconds, and max attempts are env-configurable operational
 tunables (DISPATCH_RADIUS_KM=15, DISPATCH_ACCEPTANCE_WINDOW_SECONDS=30, DISPATCH_MAX_ATTEMPTS=8
 by default) — not spec pricing/compliance numbers. BullMQ shares the app's Redis connection.
+
+## Wallet, settlement & TDS (Milestone 8)
+
+When a driver marks a booking delivered, a domain event auto-settles it. Settlement reads the
+FROZEN fare snapshot on the booking — it never re-prices — and computes the driver's earning
+in integer paise (no floating point): service earning + toll/parking/permit reimbursement −
+platform commission − TDS. GST never touches the driver (it is tax collected for remittance).
+Every settlement is idempotent per booking (unique booking_id) and writes balanced,
+append-only ledger entries under a wallet row lock, so the wallet balance is always the exact
+sum of its ledger.
+
+The settlement formula lives in one pure, unit-tested function (SettlementCalculator). Its
+composition choices — driver earns the pre-coupon service subtotal (platform absorbs the
+coupon), pass-through is reimbursed, GST excluded, TDS applied on the net-before-TDS base —
+are documented in the source and should be confirmed against Master Spec §6/§7; they are
+isolated so a different payout model is a one-function change.
+
+The TDS rate is a configurable field in company settings (tds_rate_pct), defaulting to 0
+(disabled) — the platform never assumes a statutory rate. Set it to your confirmed rate and
+every subsequent settlement withholds accordingly.
+
+Driver trip-progress endpoints advance an assigned booking through the M6 state machine
+(assigned → dispatched → in_transit → delivered), each scoped to the assigned driver.
+Payouts debit the wallet and record the intent (actual bank/UPI disbursement is a later
+gateway integration); a payout that would overdraw the wallet is rejected.
+
+Endpoints — driver: POST /drivers/me/bookings/:id/{dispatch,pickup,deliver},
+GET /drivers/me/bookings, GET /drivers/me/wallet, GET /drivers/me/wallet/ledger. Admin:
+GET /admin/settlements, GET /admin/drivers/:id/wallet[/ledger], POST /admin/bookings/:id/settle
+(recovery), GET /admin/drivers/:id/payouts, POST /admin/drivers/:id/payout (Finance/Super
+Admin only, audited).
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

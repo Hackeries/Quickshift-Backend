@@ -34,4 +34,11 @@ export class CompanySettingsEntity extends BaseEntity {
 
   @Column({ name: 'support_email', type: 'varchar', length: 128, nullable: true })
   supportEmail!: string | null;
+
+  /**
+   * Statutory TDS rate (%) withheld from driver settlements. Defaults to 0 (disabled) — set
+   * this to your confirmed TDS rate/section; the platform never assumes a statutory number.
+   */
+  @Column({ name: 'tds_rate_pct', type: 'numeric', precision: 5, scale: 2, default: 0 })
+  tdsRatePct!: string;
 }

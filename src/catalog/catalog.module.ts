@@ -59,6 +59,7 @@ import { CompanySettingsAdminController } from './controllers/company-settings.a
     VehicleTypeService,
     MaterialService,
     ServiceCategoryService,
+    CompanySettingsService,
     TypeOrmModule,
   ],
 })

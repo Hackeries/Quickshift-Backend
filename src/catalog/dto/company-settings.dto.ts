@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export class UpdateCompanySettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsString() legalName?: string;
@@ -10,4 +10,11 @@ export class UpdateCompanySettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsString() invoicePrefix?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() supportPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsEmail() supportEmail?: string;
+
+  @ApiPropertyOptional({ description: 'Statutory TDS rate (%) withheld from driver settlements.' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  tdsRatePct?: number;
 }

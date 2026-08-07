@@ -33,6 +33,7 @@ export class CompanySettingsService {
     if (dto.invoicePrefix !== undefined) row.invoicePrefix = dto.invoicePrefix ?? null;
     if (dto.supportPhone !== undefined) row.supportPhone = dto.supportPhone ?? null;
     if (dto.supportEmail !== undefined) row.supportEmail = dto.supportEmail ?? null;
+    if (dto.tdsRatePct !== undefined) row.tdsRatePct = String(dto.tdsRatePct);
     const saved = await this.repo.save(row);
     await this.audit.log({
       action: 'catalog.company_settings.update',

@@ -22,6 +22,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { PricingModule } from './pricing/pricing.module';
 import { BookingModule } from './booking/booking.module';
 import { DispatchModule } from './dispatch/dispatch.module';
+import { SettlementModule } from './settlement/settlement.module';
 
 @Module({
   imports: [
@@ -103,6 +104,7 @@ import { DispatchModule } from './dispatch/dispatch.module';
     EventEmitterModule.forRoot(),
     BookingModule,
     DispatchModule,
+    SettlementModule,
     HealthModule,
     SystemModule,
   ],

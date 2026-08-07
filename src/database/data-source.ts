@@ -21,6 +21,10 @@ import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
 import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
 import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
+import { DriverWalletEntity } from '../settlement/entities/driver-wallet.entity';
+import { WalletLedgerEntryEntity } from '../settlement/entities/wallet-ledger-entry.entity';
+import { SettlementEntity } from '../settlement/entities/settlement.entity';
+import { PayoutEntity } from '../settlement/entities/payout.entity';
 
 // Load .env for the standalone migration CLI (the Nest app loads env via ConfigModule).
 loadEnv();
@@ -69,6 +73,10 @@ export const dataSourceOptions: DataSourceOptions = {
     BookingStatusHistoryEntity,
     DriverProfileEntity,
     DispatchOfferEntity,
+    DriverWalletEntity,
+    WalletLedgerEntryEntity,
+    SettlementEntity,
+    PayoutEntity,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   migrationsTableName: 'typeorm_migrations',

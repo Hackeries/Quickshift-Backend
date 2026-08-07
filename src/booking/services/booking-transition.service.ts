@@ -21,6 +21,8 @@ export interface TransitionOptions {
   metadata?: Record<string, unknown>;
   /** Optional guard: require the booking to currently be in one of these statuses. */
   expectedFrom?: BookingStatus[];
+  /** Extra column updates applied atomically within the transition transaction. */
+  patch?: Partial<BookingEntity>;
 }
 
 @Injectable()
@@ -63,6 +65,7 @@ export class BookingTransitionService {
       const from = booking.status;
       this.stateMachine.assertTransition(from, to);
       booking.status = to;
+      if (options.patch) Object.assign(booking, options.patch);
       await repo.save(booking);
 
       await manager.getRepository(BookingStatusHistoryEntity).save(

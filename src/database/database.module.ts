@@ -22,6 +22,10 @@ import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
 import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
 import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
+import { DriverWalletEntity } from '../settlement/entities/driver-wallet.entity';
+import { WalletLedgerEntryEntity } from '../settlement/entities/wallet-ledger-entry.entity';
+import { SettlementEntity } from '../settlement/entities/settlement.entity';
+import { PayoutEntity } from '../settlement/entities/payout.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -63,6 +67,10 @@ import { DatabaseConfig } from '../config/configuration';
             BookingStatusHistoryEntity,
             DriverProfileEntity,
             DispatchOfferEntity,
+            DriverWalletEntity,
+            WalletLedgerEntryEntity,
+            SettlementEntity,
+            PayoutEntity,
           ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };

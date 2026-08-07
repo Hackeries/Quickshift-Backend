@@ -73,6 +73,11 @@ export class BookingEntity extends BaseEntity {
   @Column({ name: 'quote_id', type: 'uuid', nullable: true })
   quoteId!: string | null;
 
+  /** The driver who accepted dispatch (set on assignment). */
+  @Index('ix_bookings_assigned_driver')
+  @Column({ name: 'assigned_driver_id', type: 'uuid', nullable: true })
+  assignedDriverId!: string | null;
+
   @Index('ix_bookings_status')
   @Column({ type: 'varchar', length: 16, default: BookingStatus.CREATED })
   status!: BookingStatus;

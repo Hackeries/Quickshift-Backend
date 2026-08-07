@@ -169,7 +169,7 @@ export class DispatchService {
       ctx.bookingId,
       BookingStatus.ASSIGNED,
       { type: 'driver', id: ctx.driverId },
-      { metadata: { offerId, driverId: ctx.driverId } },
+      { metadata: { offerId, driverId: ctx.driverId }, patch: { assignedDriverId: ctx.driverId } },
     );
     await this.drivers.setAvailability(userId, DriverAvailability.ON_TRIP);
     this.gateway.emitBookingStatus(ctx.customerId, ctx.bookingId, {

@@ -16,6 +16,8 @@ import { DispatchProcessor } from './queue/dispatch.processor';
 import { DISPATCH_QUEUE } from './queue/dispatch.queue';
 import { DriverController } from './controllers/driver.controller';
 import { DispatchController } from './controllers/dispatch.controller';
+import { DriverBookingController } from './controllers/driver-booking.controller';
+import { DriverBookingService } from './services/driver-booking.service';
 
 @Module({
   imports: [
@@ -33,8 +35,15 @@ import { DispatchController } from './controllers/dispatch.controller';
     AuthModule, // guards + TokenService (gateway handshake)
     BookingModule, // BookingTransitionService
   ],
-  controllers: [DriverController, DispatchController],
-  providers: [DriverService, DispatchService, DispatchListener, DispatchGateway, DispatchProcessor],
+  controllers: [DriverController, DispatchController, DriverBookingController],
+  providers: [
+    DriverService,
+    DispatchService,
+    DispatchListener,
+    DispatchGateway,
+    DispatchProcessor,
+    DriverBookingService,
+  ],
   exports: [DriverService, DispatchService],
 })
 export class DispatchModule {}
