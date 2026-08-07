@@ -38,6 +38,9 @@ jobs:
       DB_NAME: quickshift_test
       REDIS_HOST: localhost
       REDIS_PORT: 6379
+      AUTH_IDENTITY_PROVIDER: local
+      BOOTSTRAP_ADMIN_EMAIL: admin@quickshift.local
+      BOOTSTRAP_ADMIN_PASSWORD: ChangeMe!Bootstrap1
 
     steps:
       - uses: actions/checkout@v4

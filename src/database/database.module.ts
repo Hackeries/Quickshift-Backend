@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BaseEntity } from '../common/database/base.entity';
 import { IdempotencyKeyEntity } from '../common/idempotency/idempotency-key.entity';
+import { UserEntity } from '../auth/entities/user.entity';
+import { AdminUserEntity } from '../auth/entities/admin-user.entity';
+import { RefreshTokenEntity } from '../auth/entities/refresh-token.entity';
+import { AuditLogEntity } from '../audit/audit-log.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -22,7 +26,14 @@ import { DatabaseConfig } from '../config/configuration';
           logging: db.logging,
           synchronize: false, // never — migrations only
           autoLoadEntities: false,
-          entities: [BaseEntity, IdempotencyKeyEntity],
+          entities: [
+            BaseEntity,
+            IdempotencyKeyEntity,
+            UserEntity,
+            AdminUserEntity,
+            RefreshTokenEntity,
+            AuditLogEntity,
+          ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };
       },

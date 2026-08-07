@@ -15,8 +15,8 @@ what this API returns.
 Built milestone-by-milestone in the order defined in
 `/docs/QuickShift-01-Backend-Prompt.md`.
 
-- ✅ **Milestone 1 — Foundation** (this milestone)
-- ⬜ Milestone 2 — Auth & RBAC
+- ✅ **Milestone 1 — Foundation**
+- ✅ **Milestone 2 — Auth & RBAC** (this milestone)
 - ⬜ Milestones 3–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
@@ -159,8 +159,39 @@ CI (`.github/workflows/ci.yml`) runs lint → build → migrate → unit → e2e
 - **Security:** helmet, CORS allowlist, Redis-backed rate limiting, body-size limits, and a
   strict global `ValidationPipe` (unknown fields rejected).
 
-### Milestone 1 demo endpoints
+## Auth & RBAC (Milestone 2)
 
+Two separate token audiences that can never cross:
+
+- **App users (Customer / Driver)** log in with an OTP identity token.
+  `POST /api/v1/auth/app/login` with `{ identityToken, role? }`. In dev the identity
+  provider is a local stub — pass `"dev:+919999999999"` (no Firebase needed). In prod
+  (`AUTH_IDENTITY_PROVIDER=firebase`) it's a Firebase ID token the app obtains after the
+  OTP exchange. `role` (customer|driver) is required on first login; one role per phone.
+- **Admins (Super Admin / Ops / Finance)** log in with email + password
+  (`POST /api/v1/auth/admin/login`), argon2id-hashed, with Redis-backed brute-force
+  lockout.
+
+Sessions use short-lived access JWTs (15m) + rotating refresh JWTs (30d). Every refresh
+rotates the token; **reusing a rotated/revoked refresh token revokes the entire family**
+(reuse detection). Access tokens are audience-scoped and signed with per-audience secrets —
+an app token on an admin route is rejected with `TOKEN_AUDIENCE_MISMATCH`, and the guard
+re-checks the subject's live status so a suspended account is stopped even with a valid
+token.
+
+RBAC is enforced server-side by `@Roles(...)` + `RolesGuard`. Admin management
+(`/api/v1/admin/admins`) and the audit read (`/api/v1/admin/audit-logs`) are **Super Admin
+only** — an Ops or Finance token is rejected at the API, not merely hidden. Every sensitive
+action writes an append-only `audit_logs` row.
+
+**First login:** the seed migration creates a bootstrap Super Admin from
+`BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` (change the password immediately;
+the account is flagged `must_change_password`).
+
+Key auth endpoints: `/auth/app/{login,refresh,logout}`, `/auth/admin/{login,refresh,logout}`,
+`/auth/me`, `/admin/admins` (CRUD, super-admin), `/admin/audit-logs` (super-admin).
+
+### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1
 plumbing end-to-end (and in the e2e suite). They are **not** domain endpoints and will be
 removed once real state-changing endpoints exist:

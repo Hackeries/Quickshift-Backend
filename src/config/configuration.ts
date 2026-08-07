@@ -39,6 +39,21 @@ export interface IdempotencyConfig {
   ttlHours: number;
 }
 
+export interface AuthTokenAudienceConfig {
+  accessSecret: string;
+  refreshSecret: string;
+  accessTtl: string;
+  refreshTtl: string;
+}
+
+export interface AuthConfig {
+  admin: AuthTokenAudienceConfig;
+  app: AuthTokenAudienceConfig;
+  identityProvider: 'local' | 'firebase';
+  bootstrapAdmin: { email: string; password: string };
+  lockout: { maxAttempts: number; windowSeconds: number; durationSeconds: number };
+}
+
 const toBool = (v: unknown): boolean => v === true || v === 'true';
 
 export default () => ({
@@ -78,4 +93,29 @@ export default () => ({
     port: parseInt(process.env.REDIS_PORT ?? '6379', 10),
     password: process.env.REDIS_PASSWORD || undefined,
   } as RedisConfig,
+
+  auth: {
+    admin: {
+      accessSecret: process.env.JWT_ACCESS_SECRET ?? 'dev-access-secret-change-me',
+      refreshSecret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret-change-me',
+      accessTtl: process.env.JWT_ACCESS_TTL ?? '15m',
+      refreshTtl: process.env.JWT_REFRESH_TTL ?? '30d',
+    },
+    app: {
+      accessSecret: process.env.JWT_APP_ACCESS_SECRET ?? 'dev-app-access-secret-change-me',
+      refreshSecret: process.env.JWT_APP_REFRESH_SECRET ?? 'dev-app-refresh-secret-change-me',
+      accessTtl: process.env.JWT_APP_ACCESS_TTL ?? '15m',
+      refreshTtl: process.env.JWT_APP_REFRESH_TTL ?? '30d',
+    },
+    identityProvider: (process.env.AUTH_IDENTITY_PROVIDER ?? 'local') as 'local' | 'firebase',
+    bootstrapAdmin: {
+      email: process.env.BOOTSTRAP_ADMIN_EMAIL ?? 'admin@quickshift.local',
+      password: process.env.BOOTSTRAP_ADMIN_PASSWORD ?? 'ChangeMe!Bootstrap1',
+    },
+    lockout: {
+      maxAttempts: parseInt(process.env.ADMIN_LOCKOUT_MAX_ATTEMPTS ?? '5', 10),
+      windowSeconds: parseInt(process.env.ADMIN_LOCKOUT_WINDOW_SECONDS ?? '300', 10),
+      durationSeconds: parseInt(process.env.ADMIN_LOCKOUT_DURATION_SECONDS ?? '900', 10),
+    },
+  } as AuthConfig,
 });

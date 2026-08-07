@@ -68,6 +68,27 @@ export const envValidationSchema = Joi.object({
   JWT_ACCESS_TTL: Joi.string().default('15m'),
   JWT_REFRESH_TTL: Joi.string().default('30d'),
 
+  // --- App-user auth secrets (separate audience — an app token must never sign/verify as admin) ---
+  JWT_APP_ACCESS_SECRET: requiredInProd(Joi.string().min(16), 'dev-app-access-secret-change-me'),
+  JWT_APP_REFRESH_SECRET: requiredInProd(Joi.string().min(16), 'dev-app-refresh-secret-change-me'),
+  JWT_APP_ACCESS_TTL: Joi.string().default('15m'),
+  JWT_APP_REFRESH_TTL: Joi.string().default('30d'),
+
+  // --- Identity provider for app-user OTP (Firebase in prod; local stub in dev/test) ---
+  AUTH_IDENTITY_PROVIDER: Joi.string().valid('local', 'firebase').default('local'),
+
+  // --- Bootstrap Super Admin (created by seed migration if no super admin exists) ---
+  BOOTSTRAP_ADMIN_EMAIL: requiredInProd(
+    Joi.string().email({ tlds: { allow: false } }),
+    'admin@quickshift.local',
+  ),
+  BOOTSTRAP_ADMIN_PASSWORD: requiredInProd(Joi.string().min(12), 'ChangeMe!Bootstrap1'),
+
+  // --- Admin login lockout (brute-force protection) ---
+  ADMIN_LOCKOUT_MAX_ATTEMPTS: Joi.number().integer().min(1).default(5),
+  ADMIN_LOCKOUT_WINDOW_SECONDS: Joi.number().integer().min(1).default(300),
+  ADMIN_LOCKOUT_DURATION_SECONDS: Joi.number().integer().min(1).default(900),
+
   // --- External provider credentials (all optional for now; local defaults used in dev) ---
   FIREBASE_PROJECT_ID: Joi.string().allow('').optional(),
   FIREBASE_CLIENT_EMAIL: Joi.string().allow('').optional(),
@@ -85,10 +106,13 @@ export const envValidationSchema = Joi.object({
   // Guard: never allow the insecure dev JWT defaults to survive into production.
   .custom((value, helpers) => {
     if (value.NODE_ENV === 'production') {
-      if (
-        value.JWT_ACCESS_SECRET?.startsWith('dev-') ||
-        value.JWT_REFRESH_SECRET?.startsWith('dev-')
-      ) {
+      const secrets = [
+        value.JWT_ACCESS_SECRET,
+        value.JWT_REFRESH_SECRET,
+        value.JWT_APP_ACCESS_SECRET,
+        value.JWT_APP_REFRESH_SECRET,
+      ];
+      if (secrets.some((s) => typeof s === 'string' && s.startsWith('dev-'))) {
         return helpers.error('any.invalid', {
           message: 'Insecure dev JWT secret used in production',
         });

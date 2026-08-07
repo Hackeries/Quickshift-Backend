@@ -2,6 +2,10 @@ import { config as loadEnv } from 'dotenv';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { BaseEntity } from '../common/database/base.entity';
 import { IdempotencyKeyEntity } from '../common/idempotency/idempotency-key.entity';
+import { UserEntity } from '../auth/entities/user.entity';
+import { AdminUserEntity } from '../auth/entities/admin-user.entity';
+import { RefreshTokenEntity } from '../auth/entities/refresh-token.entity';
+import { AuditLogEntity } from '../audit/audit-log.entity';
 
 // Load .env for the standalone migration CLI (the Nest app loads env via ConfigModule).
 loadEnv();
@@ -28,7 +32,14 @@ export const dataSourceOptions: DataSourceOptions = {
   synchronize: false,
   // Entities are registered explicitly (no glob) so the build output and ts-node CLI
   // resolve them identically. New entities are appended here as milestones add them.
-  entities: [BaseEntity, IdempotencyKeyEntity],
+  entities: [
+    BaseEntity,
+    IdempotencyKeyEntity,
+    UserEntity,
+    AdminUserEntity,
+    RefreshTokenEntity,
+    AuditLogEntity,
+  ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   migrationsTableName: 'typeorm_migrations',
 };

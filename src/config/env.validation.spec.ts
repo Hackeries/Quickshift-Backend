@@ -51,8 +51,28 @@ describe('envValidationSchema', () => {
       DB_NAME: 'd',
       JWT_ACCESS_SECRET: 'a-proper-strong-access-secret',
       JWT_REFRESH_SECRET: 'a-proper-strong-refresh-secret',
+      JWT_APP_ACCESS_SECRET: 'a-proper-strong-app-access-secret',
+      JWT_APP_REFRESH_SECRET: 'a-proper-strong-app-refresh-secret',
+      BOOTSTRAP_ADMIN_EMAIL: 'admin@quickshift.example',
+      BOOTSTRAP_ADMIN_PASSWORD: 'a-strong-bootstrap-pass',
     });
     expect(error).toBeUndefined();
     expect(value.NODE_ENV).toBe('production');
+  });
+
+  it('rejects insecure dev app JWT secrets in production', () => {
+    const { error } = envValidationSchema.validate({
+      NODE_ENV: 'production',
+      DB_USERNAME: 'u',
+      DB_PASSWORD: 'p',
+      DB_NAME: 'd',
+      JWT_ACCESS_SECRET: 'a-proper-strong-access-secret',
+      JWT_REFRESH_SECRET: 'a-proper-strong-refresh-secret',
+      JWT_APP_ACCESS_SECRET: 'dev-app-access-secret-change-me',
+      JWT_APP_REFRESH_SECRET: 'a-proper-strong-app-refresh-secret',
+      BOOTSTRAP_ADMIN_EMAIL: 'admin@quickshift.example',
+      BOOTSTRAP_ADMIN_PASSWORD: 'a-strong-bootstrap-pass',
+    });
+    expect(error).toBeDefined();
   });
 });

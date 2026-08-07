@@ -14,6 +14,9 @@ import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
 import { HealthModule } from './health/health.module';
 import { SystemModule } from './system/system.module';
+import { AuthModule } from './auth/auth.module';
+import { AuditModule } from './audit/audit.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -87,6 +90,9 @@ import { SystemModule } from './system/system.module';
     RedisModule,
     DatabaseModule,
     IdempotencyModule,
+    AuditModule,
+    AuthModule,
+    AdminModule,
     HealthModule,
     SystemModule,
   ],
