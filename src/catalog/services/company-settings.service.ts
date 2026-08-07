@@ -34,6 +34,17 @@ export class CompanySettingsService {
     if (dto.supportPhone !== undefined) row.supportPhone = dto.supportPhone ?? null;
     if (dto.supportEmail !== undefined) row.supportEmail = dto.supportEmail ?? null;
     if (dto.tdsRatePct !== undefined) row.tdsRatePct = String(dto.tdsRatePct);
+    if (dto.pickupOtpRequired !== undefined) row.pickupOtpRequired = dto.pickupOtpRequired;
+    if (dto.otpMaxAttempts !== undefined) row.otpMaxAttempts = dto.otpMaxAttempts;
+    if (dto.cancellationFreeWindowSeconds !== undefined)
+      row.cancellationFreeWindowSeconds = dto.cancellationFreeWindowSeconds;
+    if (dto.cancelAssignedFee !== undefined) row.cancelAssignedFee = String(dto.cancelAssignedFee);
+    if (dto.cancelAssignedFeePct !== undefined)
+      row.cancelAssignedFeePct = String(dto.cancelAssignedFeePct);
+    if (dto.cancelDispatchedFee !== undefined)
+      row.cancelDispatchedFee = String(dto.cancelDispatchedFee);
+    if (dto.cancelDispatchedFeePct !== undefined)
+      row.cancelDispatchedFeePct = String(dto.cancelDispatchedFeePct);
     const saved = await this.repo.save(row);
     await this.audit.log({
       action: 'catalog.company_settings.update',

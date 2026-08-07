@@ -22,8 +22,9 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 5 — Compatibility & booking creation**
 - ✅ **Milestone 6 — Booking state machine + audit** (this milestone)
 - ✅ **Milestone 7 — Realtime & dispatch**
-- ✅ **Milestone 8 — Wallet, settlement & TDS** (this milestone)
-- ⬜ Milestones 9–13 — not started
+- ✅ **Milestone 8 — Wallet, settlement & TDS**
+- ✅ **Milestone 9 — Verification, cancellation & claims** (this milestone)
+- ⬜ Milestones 10–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -355,6 +356,35 @@ GET /drivers/me/bookings, GET /drivers/me/wallet, GET /drivers/me/wallet/ledger.
 GET /admin/settlements, GET /admin/drivers/:id/wallet[/ledger], POST /admin/bookings/:id/settle
 (recovery), GET /admin/drivers/:id/payouts, POST /admin/drivers/:id/payout (Finance/Super
 Admin only, audited).
+
+## Verification, cancellation & claims (Milestone 9)
+
+**Trip verification (OTP).** On assignment the backend generates a drop OTP (always) and a
+pickup OTP (when configured). These are shared secrets between customer and driver — held
+server-side, readable only by the owning customer (GET /bookings/:id/otp), and the DRIVER's
+verification attempts are rate-limited with lockout after N tries. Delivery is blocked
+(DROP_OTP_INVALID) until the driver enters the code the customer gives them; pickup can be
+gated the same way (pickup_otp_required). This is the Porter/Uber proof-of-delivery model and
+closes the audit's DROP_OTP gap.
+
+**Cancellation policy.** Cancellation is free before assignment or within a configurable grace
+window, then charges a stage-based fee (flat + % of the service subtotal) once a driver is
+committed — the Uber/Porter model. GET /bookings/:id/cancellation-quote previews the fee
+before the customer commits. When a fee applies, it is credited to the committed driver's
+wallet through the ledger (cancellation_fee entry) via a domain event, so booking code never
+depends on wallet code. All fee amounts are configurable and default to 0 — no fee number is
+invented.
+
+**Claims.** A customer files a damage/loss/shortage claim against an in-transit or delivered
+booking; the claimed amount is capped at the declared goods value captured at booking (audit
+H2). Full lifecycle: filed → under_review → approved/rejected → resolved, admin-reviewed and
+audited. An approved claim can be charged to the driver's wallet (driver-at-fault) as a
+ledger entry, allowed to go negative — a genuine liability recovered from future earnings.
+
+Endpoints — driver: pickup/deliver now take an { otp }. Customer: GET /bookings/:id/otp,
+GET /bookings/:id/cancellation-quote, POST /claims, GET /claims. Admin: GET /admin/claims,
+POST /admin/claims/:id/review, POST /admin/claims/:id/resolve, plus OTP/cancellation config
+on company settings.
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1

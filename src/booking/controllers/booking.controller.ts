@@ -16,6 +16,7 @@ import { CancelBookingDto } from '../dto/cancel-booking.dto';
 import { BookingQuoteService } from '../services/booking-quote.service';
 import { BookingService } from '../services/booking.service';
 import { BookingTransitionService } from '../services/booking-transition.service';
+import { BookingOtpService } from '../services/booking-otp.service';
 import { bookingView, quoteView } from '../booking.view';
 
 /**
@@ -34,6 +35,7 @@ export class BookingController {
     private readonly quoteService: BookingQuoteService,
     private readonly bookingService: BookingService,
     private readonly transitions: BookingTransitionService,
+    private readonly otps: BookingOtpService,
   ) {}
 
   @Post('quote')
@@ -70,6 +72,19 @@ export class BookingController {
   async history(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
     await this.bookingService.getForCustomer(principal.subjectId, id); // ownership check
     return this.transitions.history(id);
+  }
+
+  @Get(':id/otp')
+  @ApiOperation({ summary: 'Get the pickup/drop verification codes for the customer’s booking.' })
+  async otp(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
+    await this.bookingService.getForCustomer(principal.subjectId, id); // ownership check
+    return this.otps.codesForBooking(id);
+  }
+
+  @Get(':id/cancellation-quote')
+  @ApiOperation({ summary: 'Preview the cancellation fee before cancelling.' })
+  cancellationQuote(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
+    return this.bookingService.cancellationQuote(principal.subjectId, id);
   }
 
   @Post(':id/cancel')

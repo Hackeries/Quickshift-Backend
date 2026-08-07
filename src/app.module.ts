@@ -23,6 +23,7 @@ import { PricingModule } from './pricing/pricing.module';
 import { BookingModule } from './booking/booking.module';
 import { DispatchModule } from './dispatch/dispatch.module';
 import { SettlementModule } from './settlement/settlement.module';
+import { ClaimsModule } from './claims/claims.module';
 
 @Module({
   imports: [
@@ -105,6 +106,7 @@ import { SettlementModule } from './settlement/settlement.module';
     BookingModule,
     DispatchModule,
     SettlementModule,
+    ClaimsModule,
     HealthModule,
     SystemModule,
   ],

@@ -4,14 +4,16 @@ import { Repository } from 'typeorm';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { BookingEntity } from '../../booking/entities/booking.entity';
-import { BookingStatus } from '../../booking/booking.enums';
+import { BookingStatus, OtpPurpose } from '../../booking/booking.enums';
 import { BookingTransitionService } from '../../booking/services/booking-transition.service';
+import { BookingOtpService } from '../../booking/services/booking-otp.service';
 import { DriverService } from './driver.service';
 
 /**
  * Driver-side trip progress. Each transition is scoped to the ASSIGNED driver — a driver can
  * only advance their own booking — and goes through the M6 state machine, so illegal jumps are
- * impossible and every step is audited in history.
+ * impossible and every step is audited in history. Pickup and delivery require OTP
+ * verification (drop always; pickup when configured).
  */
 @Injectable()
 export class DriverBookingService {
@@ -19,6 +21,7 @@ export class DriverBookingService {
     @InjectRepository(BookingEntity) private readonly bookings: Repository<BookingEntity>,
     private readonly drivers: DriverService,
     private readonly transitions: BookingTransitionService,
+    private readonly otps: BookingOtpService,
   ) {}
 
   private async assertAssigned(userId: string, bookingId: string) {
@@ -54,11 +57,27 @@ export class DriverBookingService {
     return this.advance(userId, bookingId, BookingStatus.DISPATCHED, [BookingStatus.ASSIGNED]);
   }
 
-  pickup(userId: string, bookingId: string) {
+  /** Pickup (dispatched → in_transit). Verifies the pickup OTP when pickup OTP is required. */
+  async pickup(userId: string, bookingId: string, otp?: string) {
+    await this.assertAssigned(userId, bookingId);
+    if (await this.otps.isPickupRequired()) {
+      if (!otp) {
+        throw new AppException(ErrorCode.PICKUP_OTP_INVALID, {
+          message: 'Pickup OTP is required.',
+        });
+      }
+      await this.otps.verify(bookingId, OtpPurpose.PICKUP, otp);
+    }
     return this.advance(userId, bookingId, BookingStatus.IN_TRANSIT, [BookingStatus.DISPATCHED]);
   }
 
-  deliver(userId: string, bookingId: string) {
+  /** Delivery (in_transit → delivered). Always verifies the drop OTP (proof of delivery). */
+  async deliver(userId: string, bookingId: string, otp?: string) {
+    await this.assertAssigned(userId, bookingId);
+    if (!otp) {
+      throw new AppException(ErrorCode.DROP_OTP_INVALID, { message: 'Delivery OTP is required.' });
+    }
+    await this.otps.verify(bookingId, OtpPurpose.DROP, otp);
     return this.advance(userId, bookingId, BookingStatus.DELIVERED, [BookingStatus.IN_TRANSIT]);
   }
 

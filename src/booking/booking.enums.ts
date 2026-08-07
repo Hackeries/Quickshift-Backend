@@ -28,3 +28,9 @@ export enum IncompatibilityReason {
   REQUIRES_FLATBED_OR_LONG = 'REQUIRES_FLATBED_OR_LONG',
   NOT_IN_ALLOWLIST = 'NOT_IN_ALLOWLIST',
 }
+
+/** Which trip checkpoint an OTP verifies. */
+export enum OtpPurpose {
+  PICKUP = 'pickup',
+  DROP = 'drop',
+}

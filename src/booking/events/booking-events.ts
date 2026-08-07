@@ -6,6 +6,7 @@ export const BookingEventName = {
   STATUS_CHANGED: 'booking.status_changed',
   ASSIGNED: 'booking.assigned',
   CANCELLED: 'booking.cancelled',
+  CANCELLATION_FEE: 'booking.cancellation_fee',
 } as const;
 
 export interface BookingCreatedEvent {
@@ -24,4 +25,10 @@ export interface BookingStatusChangedEvent {
   to: BookingStatus;
   actorType: string;
   actorId: string | null;
+}
+
+export interface BookingCancellationFeeEvent {
+  bookingId: string;
+  driverId: string;
+  feeRupees: number;
 }

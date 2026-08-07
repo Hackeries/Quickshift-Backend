@@ -41,4 +41,33 @@ export class CompanySettingsEntity extends BaseEntity {
    */
   @Column({ name: 'tds_rate_pct', type: 'numeric', precision: 5, scale: 2, default: 0 })
   tdsRatePct!: string;
+
+  // --- Verification (M9). Drop OTP is always required; pickup is configurable. ---
+  @Column({ name: 'pickup_otp_required', type: 'boolean', default: true })
+  pickupOtpRequired!: boolean;
+
+  @Column({ name: 'otp_max_attempts', type: 'int', default: 5 })
+  otpMaxAttempts!: number;
+
+  // --- Cancellation policy (M9). All fees default to 0 (free) — configure per business. ---
+  @Column({ name: 'cancellation_free_window_seconds', type: 'int', default: 0 })
+  cancellationFreeWindowSeconds!: number;
+
+  @Column({ name: 'cancel_assigned_fee', type: 'numeric', precision: 12, scale: 2, default: 0 })
+  cancelAssignedFee!: string;
+
+  @Column({ name: 'cancel_assigned_fee_pct', type: 'numeric', precision: 5, scale: 2, default: 0 })
+  cancelAssignedFeePct!: string;
+
+  @Column({ name: 'cancel_dispatched_fee', type: 'numeric', precision: 12, scale: 2, default: 0 })
+  cancelDispatchedFee!: string;
+
+  @Column({
+    name: 'cancel_dispatched_fee_pct',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    default: 0,
+  })
+  cancelDispatchedFeePct!: string;
 }

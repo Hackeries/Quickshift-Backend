@@ -4,6 +4,8 @@ export enum LedgerEntryType {
   REIMBURSEMENT = 'reimbursement',
   COMMISSION_DEDUCTION = 'commission_deduction',
   TDS_DEDUCTION = 'tds_deduction',
+  CANCELLATION_FEE = 'cancellation_fee',
+  CLAIM_CHARGE = 'claim_charge',
   PAYOUT = 'payout',
   ADJUSTMENT = 'adjustment',
 }

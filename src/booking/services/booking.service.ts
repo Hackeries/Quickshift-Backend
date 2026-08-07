@@ -11,7 +11,12 @@ import { BookingQuoteEntity } from '../entities/booking-quote.entity';
 import { BookingStatus, QuoteStatus } from '../booking.enums';
 import { ConfirmBookingDto } from '../dto/confirm-booking.dto';
 import { BookingTransitionService, TransitionActor } from './booking-transition.service';
-import { BookingEventName, BookingCreatedEvent } from '../events/booking-events';
+import { CancellationPolicyService } from './cancellation-policy.service';
+import {
+  BookingEventName,
+  BookingCreatedEvent,
+  BookingCancellationFeeEvent,
+} from '../events/booking-events';
 
 @Injectable()
 export class BookingService {
@@ -20,6 +25,7 @@ export class BookingService {
     @InjectRepository(BookingQuoteEntity) private readonly quotes: Repository<BookingQuoteEntity>,
     private readonly pricing: PricingService,
     private readonly transitions: BookingTransitionService,
+    private readonly cancellationPolicy: CancellationPolicyService,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -104,7 +110,13 @@ export class BookingService {
     return saved;
   }
 
-  /** Customer cancels their own booking (allowed pre-transit). */
+  /** Preview the cancellation fee for the customer's booking (no state change). */
+  async cancellationQuote(customerId: string, bookingId: string) {
+    const booking = await this.getForCustomer(customerId, bookingId);
+    return this.cancellationPolicy.quote(booking);
+  }
+
+  /** Customer cancels their own booking (allowed pre-transit), applying the stage-based fee. */
   async cancelByCustomer(
     customerId: string,
     bookingId: string,
@@ -122,8 +134,24 @@ export class BookingService {
         details: { status: booking.status },
       });
     }
+
+    const quote = await this.cancellationPolicy.quote(booking);
     const actor: TransitionActor = { type: 'customer', id: customerId };
-    return this.transitions.transition(bookingId, BookingStatus.CANCELLED, actor, { reason });
+    const cancelled = await this.transitions.transition(bookingId, BookingStatus.CANCELLED, actor, {
+      reason,
+      metadata: { cancellationFee: quote.fee, free: quote.free },
+    });
+
+    // A fee is only charged once a driver is committed — compensate them via the ledger.
+    if (!quote.free && quote.fee > 0 && quote.driverId) {
+      const event: BookingCancellationFeeEvent = {
+        bookingId,
+        driverId: quote.driverId,
+        feeRupees: quote.fee,
+      };
+      this.events.emit(BookingEventName.CANCELLATION_FEE, event);
+    }
+    return cancelled;
   }
 
   /** A customer's own bookings (newest first). */

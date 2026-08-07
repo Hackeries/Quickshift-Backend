@@ -1,5 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class UpdateCompanySettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsString() legalName?: string;
@@ -17,4 +26,27 @@ export class UpdateCompanySettingsDto {
   @Min(0)
   @Max(100)
   tdsRatePct?: number;
+
+  @ApiPropertyOptional({ description: 'Require a pickup OTP (drop OTP is always required).' })
+  @IsOptional()
+  @IsBoolean()
+  pickupOtpRequired?: boolean;
+
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) otpMaxAttempts?: number;
+
+  @ApiPropertyOptional({ description: 'Free cancellation window (seconds) after creation.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  cancellationFreeWindowSeconds?: number;
+
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) cancelAssignedFee?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) @Max(100) cancelAssignedFeePct?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) cancelDispatchedFee?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  cancelDispatchedFeePct?: number;
 }

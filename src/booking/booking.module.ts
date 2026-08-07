@@ -7,10 +7,14 @@ import { PricingModule } from '../pricing/pricing.module';
 import { BookingEntity } from './entities/booking.entity';
 import { BookingQuoteEntity } from './entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from './entities/booking-status-history.entity';
+import { BookingOtpEntity } from './entities/booking-otp.entity';
 import { BookingCompatibilityService } from './services/booking-compatibility.service';
 import { BookingQuoteService } from './services/booking-quote.service';
 import { BookingService } from './services/booking.service';
 import { BookingTransitionService } from './services/booking-transition.service';
+import { BookingOtpService } from './services/booking-otp.service';
+import { BookingOtpListener } from './services/booking-otp.listener';
+import { CancellationPolicyService } from './services/cancellation-policy.service';
 import { BookingStateMachine } from './state/booking-state-machine';
 import { GeocodingService } from './services/geocoding.service';
 import { DistanceService } from './services/distance.service';
@@ -18,7 +22,12 @@ import { BookingController } from './controllers/booking.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BookingEntity, BookingQuoteEntity, BookingStatusHistoryEntity]),
+    TypeOrmModule.forFeature([
+      BookingEntity,
+      BookingQuoteEntity,
+      BookingStatusHistoryEntity,
+      BookingOtpEntity,
+    ]),
     AuthModule,
     AuditModule,
     CatalogModule,
@@ -30,6 +39,9 @@ import { BookingController } from './controllers/booking.controller';
     BookingQuoteService,
     BookingService,
     BookingTransitionService,
+    BookingOtpService,
+    BookingOtpListener,
+    CancellationPolicyService,
     BookingStateMachine,
     GeocodingService,
     DistanceService,
@@ -39,6 +51,7 @@ import { BookingController } from './controllers/booking.controller';
     BookingTransitionService,
     BookingStateMachine,
     BookingCompatibilityService,
+    BookingOtpService,
   ],
 })
 export class BookingModule {}

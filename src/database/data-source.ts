@@ -19,6 +19,8 @@ import { CouponEntity } from '../pricing/entities/coupon.entity';
 import { BookingEntity } from '../booking/entities/booking.entity';
 import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from '../booking/entities/booking-status-history.entity';
+import { BookingOtpEntity } from '../booking/entities/booking-otp.entity';
+import { ClaimEntity } from '../claims/entities/claim.entity';
 import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
 import { DispatchOfferEntity } from '../dispatch/entities/dispatch-offer.entity';
 import { DriverWalletEntity } from '../settlement/entities/driver-wallet.entity';
@@ -71,6 +73,8 @@ export const dataSourceOptions: DataSourceOptions = {
     BookingEntity,
     BookingQuoteEntity,
     BookingStatusHistoryEntity,
+    BookingOtpEntity,
+    ClaimEntity,
     DriverProfileEntity,
     DispatchOfferEntity,
     DriverWalletEntity,
