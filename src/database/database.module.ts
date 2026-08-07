@@ -17,6 +17,8 @@ import { PricingVersionEntity } from '../pricing/entities/pricing-version.entity
 import { VehicleRateEntity } from '../pricing/entities/vehicle-rate.entity';
 import { CommissionRuleEntity } from '../pricing/entities/commission-rule.entity';
 import { CouponEntity } from '../pricing/entities/coupon.entity';
+import { BookingEntity } from '../booking/entities/booking.entity';
+import { BookingQuoteEntity } from '../booking/entities/booking-quote.entity';
 import { DatabaseConfig } from '../config/configuration';
 
 @Module({
@@ -53,6 +55,8 @@ import { DatabaseConfig } from '../config/configuration';
             VehicleRateEntity,
             CommissionRuleEntity,
             CouponEntity,
+            BookingEntity,
+            BookingQuoteEntity,
           ],
           migrationsRun: false, // migrations are run explicitly via the CLI
         };

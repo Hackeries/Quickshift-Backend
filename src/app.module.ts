@@ -19,6 +19,7 @@ import { AuditModule } from './audit/audit.module';
 import { AdminModule } from './admin/admin.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { PricingModule } from './pricing/pricing.module';
+import { BookingModule } from './booking/booking.module';
 
 @Module({
   imports: [
@@ -97,6 +98,7 @@ import { PricingModule } from './pricing/pricing.module';
     AdminModule,
     CatalogModule,
     PricingModule,
+    BookingModule,
     HealthModule,
     SystemModule,
   ],

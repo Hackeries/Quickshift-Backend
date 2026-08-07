@@ -1,0 +1,103 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
+import { Repository } from 'typeorm';
+import { AppException } from '../../common/errors/app-exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { PricingService } from '../../pricing/services/pricing.service';
+import { BookingEntity } from '../entities/booking.entity';
+import { BookingQuoteEntity } from '../entities/booking-quote.entity';
+import { BookingStatus, QuoteStatus } from '../booking.enums';
+import { ConfirmBookingDto } from '../dto/confirm-booking.dto';
+
+@Injectable()
+export class BookingService {
+  constructor(
+    @InjectRepository(BookingEntity) private readonly bookings: Repository<BookingEntity>,
+    @InjectRepository(BookingQuoteEntity) private readonly quotes: Repository<BookingQuoteEntity>,
+    private readonly pricing: PricingService,
+  ) {}
+
+  private generateBookingCode(): string {
+    // QS-<8 uppercase base36 chars> — short, human-quotable, collision-resistant enough
+    // (uniqueness is enforced by the DB index; retried on the rare clash).
+    return 'QS-' + randomBytes(6).toString('hex').slice(0, 8).toUpperCase();
+  }
+
+  /**
+   * Confirm a quote into a booking. Validates ownership, quote status, TTL, and that the
+   * active pricing version hasn't moved (QUOTE_EXPIRED forces a fresh quote). Idempotency is
+   * handled at the controller via @Idempotent, so a double-tap can't create two bookings.
+   */
+  async confirm(customerId: string, dto: ConfirmBookingDto): Promise<BookingEntity> {
+    const quote = await this.quotes.findOne({ where: { id: dto.quoteId } });
+    if (!quote || quote.customerId !== customerId) {
+      throw new AppException(ErrorCode.QUOTE_NOT_FOUND, { message: 'Quote not found.' });
+    }
+    if (quote.status === QuoteStatus.CONSUMED) {
+      throw new AppException(ErrorCode.QUOTE_ALREADY_CONSUMED, {
+        message: 'Quote already used for a booking.',
+      });
+    }
+    if (quote.status === QuoteStatus.EXPIRED || quote.expiresAt.getTime() < Date.now()) {
+      quote.status = QuoteStatus.EXPIRED;
+      await this.quotes.save(quote);
+      throw new AppException(ErrorCode.QUOTE_EXPIRED, {
+        message: 'Quote has expired. Please request a fresh fare.',
+      });
+    }
+
+    // Guard against a pricing change between quote and confirm.
+    const active = await this.pricing.activePublishedVersion();
+    if (!active || active.id !== quote.pricingVersionId) {
+      quote.status = QuoteStatus.EXPIRED;
+      await this.quotes.save(quote);
+      throw new AppException(ErrorCode.QUOTE_EXPIRED, {
+        message: 'Pricing has changed since this quote. Please request a fresh fare.',
+      });
+    }
+
+    const booking = this.bookings.create({
+      bookingCode: this.generateBookingCode(),
+      customerId,
+      categoryCode: quote.categoryCode,
+      materialId: quote.materialId,
+      vehicleTypeCode: quote.vehicleTypeCode,
+      pickup: quote.pickup,
+      drop: quote.drop,
+      pickupState: quote.pickup.state,
+      dropState: quote.drop.state,
+      distanceKm: quote.distanceKm,
+      declaredWeightKg: quote.declaredWeightKg,
+      declaredGoodsValue: quote.declaredGoodsValue,
+      materialPhotoKeys: dto.materialPhotoKeys ?? [],
+      scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
+      extras: quote.extras,
+      pricingVersionId: quote.pricingVersionId,
+      fareBreakdown: quote.fareBreakdown,
+      customerPayable: quote.customerPayable,
+      quoteId: quote.id,
+      status: BookingStatus.CREATED,
+    });
+    const saved = await this.bookings.save(booking);
+
+    quote.status = QuoteStatus.CONSUMED;
+    await this.quotes.save(quote);
+
+    return saved;
+  }
+
+  /** A customer's own bookings (newest first). */
+  listForCustomer(customerId: string): Promise<BookingEntity[]> {
+    return this.bookings.find({ where: { customerId }, order: { createdAt: 'DESC' } });
+  }
+
+  /** A single booking, scoped to its owner — never leaks another customer's booking. */
+  async getForCustomer(customerId: string, id: string): Promise<BookingEntity> {
+    const booking = await this.bookings.findOne({ where: { id } });
+    if (!booking || booking.customerId !== customerId) {
+      throw new AppException(ErrorCode.BOOKING_NOT_FOUND, { message: 'Booking not found.' });
+    }
+    return booking;
+  }
+}

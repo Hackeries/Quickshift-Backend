@@ -18,8 +18,9 @@ Built milestone-by-milestone in the order defined in
 - ✅ **Milestone 1 — Foundation**
 - ✅ **Milestone 2 — Auth & RBAC**
 - ✅ **Milestone 3 — Catalog & config**
-- ✅ **Milestone 4 — Pricing & fare engine** (this milestone)
-- ⬜ Milestones 5–13 — not started
+- ✅ **Milestone 4 — Pricing & fare engine**
+- ✅ **Milestone 5 — Compatibility & booking creation** (this milestone)
+- ⬜ Milestones 6–13 — not started
 
 Each milestone is planned, reviewed, built, and tested before the next begins.
 
@@ -257,6 +258,31 @@ bookings snapshot via the returned pricingVersionId); /admin/pricing/versions (l
 create-draft, upsert-rates, publish); POST /admin/pricing/simulate (admin simulator,
 commission included); /admin/commission-rules; /admin/coupons.
 
+
+## Compatibility & booking creation (Milestone 5)
+
+Customers create bookings through a two-step flow. `POST /bookings/quote` validates the
+chosen vehicle against the material and the declared weight, prices the trip via the M4
+engine, and persists a short-lived quote (15-min TTL). `POST /bookings` confirms a quote
+into a booking, freezing the full fare snapshot + pricing_version_id so later pricing edits
+never rewrite historical fares. Confirmation is idempotent (@Idempotent) and re-checks the
+active pricing version, so a stale quote fails with QUOTE_EXPIRED.
+
+The booking-time hard block is the downstream closure of audit H1: an overweight choice
+(declared weight > vehicle capacity) is rejected with VEHICLE_OVERWEIGHT, and an
+incompatible choice with VEHICLE_INCOMPATIBLE plus the failed rule (REQUIRES_CRANE /
+REQUIRES_ENCLOSED / REQUIRES_FLATBED_OR_LONG / NOT_IN_ALLOWLIST). Both responses include the
+smallest vehicle that would actually work, for a one-tap fix. Pickup/drop capture
+state/city/pincode on both ends (pickup_state/drop_state promoted to columns for M10's
+interstate e-way logic) and declared goods value is captured at the source (audit H2).
+
+Distance and reverse-geocoding sit behind DistanceService / GeocodingService seams — dev/
+test stubs trust client input so the flow is hermetic; the Google Maps impls (Master Spec
+section 8) drop in behind the same interfaces later. Reads are scoped to the authenticated
+customer: a customer can never read another customer's booking (BOOKING_NOT_FOUND).
+
+Endpoints: POST /bookings/quote, POST /bookings (confirm), GET /bookings,
+GET /bookings/:id — app audience, customer role.
 
 ### Milestone 1 demo endpoints
 `src/system/system.controller.ts` contains throwaway endpoints used to exercise the M1
