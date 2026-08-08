@@ -498,6 +498,13 @@ POST /admin/kyc/run-expiry-sweep.
   payout disbursement, Google Maps distance/geocoding, FCM/APNs push, and NIC/GSP e-way
   generation are all isolated seams to wire to their providers.
 
+## Starter data seed
+
+`npm run seed:starter` (with the server running) loads a market-benchmarked starter setup via
+the API: a published rate card for all 10 vehicle types, commission rules per category, and
+company settings (GST identity + a sensible cancellation policy). TDS is left at 0 — set your
+confirmed rate. This gets you real quotes in one command; adjust every number for your business.
+
 ## Production increment 2 — Server-side distance (pricing integrity)
 
 Trip distance is now resolved SERVER-SIDE and the client-declared distance is only a hint. The

@@ -1,7 +1,7 @@
 {
   "name": "quickshift-backend",
   "version": "0.1.0",
-  "description": "QuickShift — backend API for a construction & heavy-material logistics marketplace. Owns all business logic; the three apps only render what it returns.",
+  "description": "QuickShift \u2014 backend API for a construction & heavy-material logistics marketplace. Owns all business logic; the three apps only render what it returns.",
   "license": "UNLICENSED",
   "private": true,
   "engines": {
@@ -24,7 +24,8 @@
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:generate": "npm run typeorm -- migration:generate",
-    "migration:create": "typeorm-ts-node-commonjs migration:create"
+    "migration:create": "typeorm-ts-node-commonjs migration:create",
+    "seed:starter": "ts-node scripts/seed-starter.ts"
   },
   "dependencies": {
     "@nest-lab/throttler-storage-redis": "^1.1.0",
