@@ -15,6 +15,8 @@ export class AddRequireDriverVerification1700000000019 implements MigrationInter
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`ALTER TABLE company_settings DROP COLUMN IF EXISTS require_driver_verification`);
+    await queryRunner.query(
+      `ALTER TABLE company_settings DROP COLUMN IF EXISTS require_driver_verification`,
+    );
   }
 }

@@ -13,9 +13,10 @@ import { BookingStatus } from '../booking.enums';
  *      │           │            │
  *      └───────────┴────────────┴──────────────────────▶ cancelled
  *
- * Cancellation is allowed up to (not including) in_transit — once goods are moving, cancel
- * is a different flow (claims/cancellation policy, M9). delivered and settled are terminal
- * for the forward path; cancelled is terminal.
+ * Cancellation is allowed up to (not including) in_transit for CUSTOMERS. Admins may also
+ * cancel an in_transit booking (operational exception: accident/breakdown/dispute) — that
+ * transition is permitted here but gated to the admin audience in the service layer.
+ * delivered and settled are terminal for the forward path; cancelled is terminal.
  */
 @Injectable()
 export class BookingStateMachine {
@@ -23,7 +24,7 @@ export class BookingStateMachine {
     [BookingStatus.CREATED]: [BookingStatus.ASSIGNED, BookingStatus.CANCELLED],
     [BookingStatus.ASSIGNED]: [BookingStatus.DISPATCHED, BookingStatus.CANCELLED],
     [BookingStatus.DISPATCHED]: [BookingStatus.IN_TRANSIT, BookingStatus.CANCELLED],
-    [BookingStatus.IN_TRANSIT]: [BookingStatus.DELIVERED],
+    [BookingStatus.IN_TRANSIT]: [BookingStatus.DELIVERED, BookingStatus.CANCELLED],
     [BookingStatus.DELIVERED]: [BookingStatus.SETTLED],
     [BookingStatus.SETTLED]: [],
     [BookingStatus.CANCELLED]: [],

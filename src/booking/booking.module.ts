@@ -7,6 +7,12 @@ import { PricingModule } from '../pricing/pricing.module';
 import { BookingEntity } from './entities/booking.entity';
 import { BookingQuoteEntity } from './entities/booking-quote.entity';
 import { BookingStatusHistoryEntity } from './entities/booking-status-history.entity';
+import { UserEntity } from '../auth/entities/user.entity';
+import { DriverProfileEntity } from '../dispatch/entities/driver-profile.entity';
+import { AdminBookingReadService } from './services/admin-booking-read.service';
+import { AdminBookingWriteService } from './services/admin-booking-write.service';
+import { AdminBookingController } from './controllers/admin-booking.controller';
+import { PaymentsModule } from '../payments/payments.module';
 import { BookingOtpEntity } from './entities/booking-otp.entity';
 import { BookingCompatibilityService } from './services/booking-compatibility.service';
 import { BookingQuoteService } from './services/booking-quote.service';
@@ -27,13 +33,16 @@ import { BookingController } from './controllers/booking.controller';
       BookingQuoteEntity,
       BookingStatusHistoryEntity,
       BookingOtpEntity,
+      UserEntity,
+      DriverProfileEntity,
     ]),
     AuthModule,
     AuditModule,
     CatalogModule,
     PricingModule,
+    PaymentsModule,
   ],
-  controllers: [BookingController],
+  controllers: [BookingController, AdminBookingController],
   providers: [
     BookingCompatibilityService,
     BookingQuoteService,
@@ -45,6 +54,8 @@ import { BookingController } from './controllers/booking.controller';
     BookingStateMachine,
     GeocodingService,
     DistanceService,
+    AdminBookingReadService,
+    AdminBookingWriteService,
   ],
   exports: [
     BookingService,

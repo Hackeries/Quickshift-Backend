@@ -13,11 +13,11 @@ describe('BookingStateMachine', () => {
     expect(sm.canTransition(BookingStatus.DELIVERED, BookingStatus.SETTLED)).toBe(true);
   });
 
-  it('permits cancellation only before in-transit', () => {
+  it('permits cancellation through in-transit (admin exception at in_transit)', () => {
     expect(sm.canTransition(BookingStatus.CREATED, BookingStatus.CANCELLED)).toBe(true);
     expect(sm.canTransition(BookingStatus.ASSIGNED, BookingStatus.CANCELLED)).toBe(true);
     expect(sm.canTransition(BookingStatus.DISPATCHED, BookingStatus.CANCELLED)).toBe(true);
-    expect(sm.canTransition(BookingStatus.IN_TRANSIT, BookingStatus.CANCELLED)).toBe(false);
+    expect(sm.canTransition(BookingStatus.IN_TRANSIT, BookingStatus.CANCELLED)).toBe(true); // admin exception
   });
 
   it('rejects skipping states', () => {

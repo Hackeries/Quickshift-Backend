@@ -505,6 +505,25 @@ the API: a published rate card for all 10 vehicle types, commission rules per ca
 company settings (GST identity + a sensible cancellation policy). TDS is left at 0 — set your
 confirmed rate. This gets you real quotes in one command; adjust every number for your business.
 
+## Increment A (in progress) — Admin bookings read
+
+Read-only ops projection over existing booking data (no new business logic):
+- `GET /admin/bookings` — paged, filterable queue (status, city, driverId, customerId, from/to,
+  q=booking-code; limit/offset mirroring the audit-log pattern). Returns summaries with customer
+  phone, driver name, total, and payment status.
+- `GET /admin/bookings/:id` — full detail: core fields, frozen fare breakdown, the immutable
+  state timeline, and payment status.
+
+Write actions (state-changing, audited, idempotent; each returns the same detail projection):
+- `POST /admin/bookings/:bookingId/assign` — force-assign a driver (Ops/Super Admin). Hard checks
+  (verification, vehicle compatibility) never overridable; soft check (offline driver) overridable
+  with `force`.
+- `POST /admin/bookings/:bookingId/cancel` — cancel with reason (Ops/Super Admin); fee ladder with
+  `waiveFee`/`cancellationFee` override; `refund: none|auto|full`. Admins may cancel through
+  `in_transit` (operational exception; customers still cannot).
+- `POST /admin/bookings/:bookingId/refund` — standalone refund (Finance/Super Admin); `source`
+  (gateway) or `wallet`; capped at remaining captured amount.
+
 ## Production increment 2 — Server-side distance (pricing integrity)
 
 Trip distance is now resolved SERVER-SIDE and the client-declared distance is only a hint. The
