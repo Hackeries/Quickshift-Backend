@@ -1,7 +1,7 @@
 {
   "name": "quickshift-backend",
   "version": "0.1.0",
-  "description": "QuickShift \u2014 backend API for a construction & heavy-material logistics marketplace. Owns all business logic; the three apps only render what it returns.",
+  "description": "QuickShift — backend API for a construction & heavy-material logistics marketplace. Owns all business logic; the three apps only render what it returns.",
   "license": "UNLICENSED",
   "private": true,
   "engines": {
